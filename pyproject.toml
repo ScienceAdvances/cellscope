@@ -44,7 +44,8 @@ rna-methods = ["soupx-python>=0.4.0,<0.5", "sctransform>=0.2.0", "celltypist>=1.
                   "harmonypy>=0.0.10", "bbknn>=1.6", "scvelo>=0.3", "palantir>=1.4",
                   "pertpy[jax]>=1.4", "scanpy>=1.12", "liana>=1.5", "nichenetpy>=1.0.2"]
 integration = ["scvi-tools>=1.2"]
-functional = ["decoupler>=2.0"]
+functional = ["decoupler>=2.0", "mRNA[enrichment,activity]>=0.2.0"]
+enrichment = ["mRNA[enrichment,activity]>=0.2.0"]
 differential = ["pydeseq2>=0.5", "decoupler>=2.0", "patsy>=1.0"]
 limma = ["pylimma>=0.2.0", "edgepython>=0.2.6", "decoupler>=2.0", "patsy>=1.0"]
 edger = ["edgepython>=0.2.6", "decoupler>=2.0", "patsy>=1.0"]

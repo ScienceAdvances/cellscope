@@ -231,3 +231,25 @@ cells directly. Install the selected cellscope extra in the same environment.
 - [John Mulvey pylimma](https://github.com/john-mulvey/pylimma).
 - [pachterlab edgePython](https://github.com/pachterlab/edgepython).
 - [PyDESeq2](https://github.com/owkin/PyDESeq2).
+
+## Functional interpretation
+
+Pass a stored cellscope DE table directly to mRNA-backed enrichment:
+
+```python
+ora = cs.tl.ora(
+    pdata, key="differential_expression", group="T",
+    comparison="post", reference="pre",
+    gene_sets="GO_Biological_Process_2023", gene_id_col="symbol",
+)
+gsea = cs.tl.gsea(
+    pdata, key="differential_expression", group="T",
+    comparison="post", reference="pre",
+    gene_sets="KEGG_2021_Human", gene_id_col="symbol", key_added="gsea",
+)
+```
+
+`pdata` is the AnnData carrying `uns["cellscope"][key]` (for
+`pseudobulk_de`, the returned pseudobulk object). Each call selects one
+contrast; multi-contrast tables require `group`/`comparison`/`reference`.
+See [the enrichment guide](enrichment.md) for details.

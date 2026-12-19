@@ -20,6 +20,8 @@ immune owns receptor chains, clonotypes, repertoire statistics, longitudinal clo
 
 未来的 ATAC、空间组学等包可以采用相同的数据约定，但对应算法不属于当前版本。共享容器不意味着不同模态都适用 RNA 归一化，也不意味着空间 spot 与单细胞天然共享同一观察轴。
 
+空间转录组由独立的 `spatialscope` 负责：沿用同样的 `io / pp / tl / pl` 接口形态与 AnnData 约定，但不依赖 cellscope。RNA 层处理（QC、归一化、HVG、PCA/邻接图/聚类、注释、差异表达、组成、LIANA 通讯）仍由 cellscope 基于 Scanpy 承担。Squidpy 支撑的空间图、空间自相关、邻域置换检验与图像特征属于 SpatialScope 的可选后端，不作为 cellscope 的依赖。交接方式为 h5ad 或 `spatialscope.external.from_cellscope`（转换 `layers['counts']` 与 log1p `X` 约定），依赖方向详见 spatialscope 的 ECOSYSTEM.md。
+
 ## 2. 通用数据约定
 
 ### 2.1 原生对象与结果存放
@@ -102,6 +104,12 @@ import cellscope as cs
 | `tl.score_genes(data, gene_sets)` | 调用 Scanpy，基因集评分写入 obs |
 | `tl.aucell(data, gene_list=..., network=...)` | 调用 decoupler 2.x AUCell，结果保存在 `obsm["score_aucell"]` |
 | `tl.activity(data, network, method="ulm")` | 使用显式提供的通路/转录因子网络，生成原生 decoupler 评分 |
+| `tl.ora(data, gene_sets=..., key=..., group=..., ...)` | 通过 mRNA 对单个统一 DE 对比做 ORA；结果表和来源信息写入 `uns` |
+| `tl.gsea(data, gene_sets=..., key=..., ...)` | 通过 mRNA 做预排序 GSEA；结果表、运行曲线和来源信息写入 `uns` |
+| `tl.score_gene_sets(data, gene_sets, method="ssgsea")` | 通过 mRNA 对每个细胞做 ssGSEA/GSVA，写入 `obsm` |
+| `tl.network(name, ...)` | 通过 mRNA 获取 decoupler 网络资源，含版本与哈希 |
+| `tl.consensus_activity(data, network, methods=...)` | 通过 mRNA 运行 decoupler 多方法共识评分，写入 `obsm` |
+| `tl.activity_de(data, groupby=..., activity_key=...)` | 按 mRNA 共享检验约定对每个活性特征做组间两两检验 |
 | `tl.scvi(data, layer="counts", batch_key=...)` | 返回 SCVI 模型，将潜在表示写入 obsm |
 | `tl.scanvi(data, labels_key=..., unlabeled_category=...)` | 返回 SCANVI 模型，生成预测、概率和潜在表示 |
 | `tl.reference_mapping(data, reference_model, ...)` | 通过 scvi-tools 适配查询数据，返回原生模型 |
@@ -118,6 +126,8 @@ import cellscope as cs
 `pl.embedding`、`pl.dotplot`、`pl.heatmap` 和 `pl.qc` 调用 Scanpy；`pl.cell_composition` 和 `pl.volcano` 使用 Matplotlib/Pandas。
 
 新绘图接口返回原生坐标轴或绘图对象，不隐式保存文件。调用者可以传入坐标轴，并显式保存图像。
+
+富集与活性绘图接口 `pl.enrichment`、`pl.gsea_dotplot`、`pl.gsea`、`pl.gsea_ridge` 和 `pl.activity_heatmap` 委托给 mRNA 的主题化 Matplotlib 实现，并沿用相同的 `filename`/`outdir`/`formats`/`dpi` 显式导出约定。
 
 `io.obs_df`、`io.markers_df` 和 `io.result` 返回提取结果的副本。`io.toy_rna()` 生成可复现的原始计数示例。
 
@@ -178,12 +188,13 @@ import cellscope as cs
 
 ## 6. 依赖与兼容性
 
-基础依赖包括 AnnData、MuData、NumPy、Pandas、SciPy、Scanpy 和 Matplotlib。
+基础依赖包括 AnnData、MuData、NumPy、Pandas、SciPy、Scanpy 和 Matplotlib。Scanpy 是 cellscope 承担的 RNA 后端；Squidpy 与 spatialdata 刻意不作为依赖。此处也不导入 `spatialscope` 或 `immune`，对齐的细胞 ID 与原生 h5ad 文件是包间交接契约。
 
 | 可选依赖组 | 用途 |
 | --- | --- |
 | `clustering` | Leiden 聚类 |
-| `functional` | decoupler 功能评分 |
+| `functional` | decoupler 功能评分（同时包含 mRNA） |
+| `enrichment` | 通过 mRNA 提供 ORA、GSEA、基因集评分与活性共识（需要 Python >=3.12） |
 | `differential` | pseudobulk 与 PyDESeq2 差异表达 |
 | `limma` | John Mulvey 的 pylimma、voom 与 edgePython TMM |
 | `edger` | edgePython QL/LRT 与表达过滤 |
@@ -223,4 +234,4 @@ import cellscope as cs
 
 上述基础架构和接口已实现，RNA/VDJ 联合示例保存在 immune 中。可选深度模型适配器需要安装对应后端；接口存在不保证模型适合具体研究或能够收敛，初版没有完成实际深度模型训练验证。
 
-后续方向包括参考图谱、模型基准测试、联合组成回归、邻域差异丰度，以及大数据和 backed 数组优化。空间 spot 映射与 ATAC 专用流程应由独立包负责，沿用通用数据约定，而不是全部塞入 cellscope。
+后续方向包括参考图谱、模型基准测试、联合组成回归、邻域差异丰度，以及大数据和 backed 数组优化。空间 spot 映射与 ATAC 专用流程应由独立包负责，沿用通用数据约定，而不是全部塞入 cellscope：空间分析归入 `spatialscope`，其成熟 Squidpy 统计通过 `spatialscope[squidpy]` 可选后端委托，不在 cellscope 中新增。

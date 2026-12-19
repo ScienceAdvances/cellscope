@@ -20,6 +20,16 @@ Future ATAC and spatial packages can adopt this data contract. Their analysis
 algorithms are outside this release. A common container does not imply that
 every modality can use RNA normalization or share the same observation axis.
 
+Spatial transcriptomics belongs to the separate `spatialscope` package. It
+follows the same `io / pp / tl / pl` API shape and the same AnnData contract,
+and does not depend on cellscope. RNA-level preprocessing (QC, normalization,
+HVG, PCA/neighbors/clustering, annotation, DE, composition, LIANA
+communication) stays here, backed by Scanpy. Squidpy-backed spatial graphs,
+autocorrelation, neighborhood/permutation tests and image features are
+SpatialScope's optional backends, not cellscope dependencies. Handoff is by
+h5ad or `spatialscope.external.from_cellscope`, which converts cellscope's
+`layers['counts']` + log1p `X` convention; see spatialscope's ECOSYSTEM.md.
+
 ## Data contract
 
 - Single-modality functions accept `AnnData`; multimodal functions accept
@@ -93,6 +103,12 @@ cs.pl       # Plotting
 | `tl.score_genes(data, gene_sets)` | Scanpy gene-set scores in obs |
 | `tl.aucell(data, gene_list=..., network=...)` | decoupler 2.x AUCell; native `obsm["score_aucell"]` |
 | `tl.activity(data, network, method="ulm")` | Explicit pathway/TF network, native decoupler scores |
+| `tl.ora(data, gene_sets=..., key=..., group=..., ...)` | mRNA-backed ORA for one canonical DE contrast; table and provenance in `uns` |
+| `tl.gsea(data, gene_sets=..., key=..., ...)` | mRNA-backed preranked GSEA; table, profiles and provenance in `uns` |
+| `tl.score_gene_sets(data, gene_sets, method="ssgsea")` | mRNA-backed ssGSEA/GSVA per cell in `obsm` |
+| `tl.network(name, ...)` | decoupler network resource through mRNA with version/hash |
+| `tl.consensus_activity(data, network, methods=...)` | decoupler multi-method consensus through mRNA; scores in `obsm` |
+| `tl.activity_de(data, groupby=..., activity_key=...)` | pairwise tests of every activity feature via mRNA's shared test contract |
 | `tl.scvi(data, layer="counts", batch_key=...)` | SCVI model; latent representation in obsm |
 | `tl.scanvi(data, labels_key=..., unlabeled_category=...)` | SCANVI model, predictions, probabilities, latent representation |
 | `tl.reference_mapping(data, reference_model, ...)` | scvi-tools query adaptation; return native model |
@@ -116,6 +132,10 @@ axes and explicitly save the resulting figure.
 
 `io.de_df` extracts copied canonical differential tables. Cell-marker
 tables are available through `io.markers_df(..., key='find_all_markers')`.
+
+`pl.enrichment`, `pl.gsea_dotplot`, `pl.gsea`, `pl.gsea_ridge`, and
+`pl.activity_heatmap` delegate to mRNA's themed Matplotlib layer and follow the
+same explicit `filename`/`outdir`/`formats` export contract as the other plots.
 
 ## Statistical contract
 
@@ -155,10 +175,17 @@ study-specific design rather than treating cells as independent donors.
 ## Dependencies and compatibility
 
 Base: AnnData, MuData, NumPy, Pandas, SciPy, Scanpy, Matplotlib.
-Extras: `clustering`, `functional`, `differential`, `limma`, `edger`, `de`,
-`integration`, `dev`. `de` installs all differential backends. The limma
-extra selects John Mulvey's PyPI `pylimma`, not the distinct `python-limma`
-project sharing its import name; mixed installations are rejected.
+Scanpy is the RNA backend owned by this package; Squidpy and spatialdata are
+deliberately not dependencies. Neither `spatialscope` nor `immune` is imported
+here; aligned cell identifiers and native h5ad files are the handoff contract.
+Extras: `clustering`, `functional`, `enrichment`, `differential`, `limma`,
+`edger`, `de`, `integration`, `dev`. `de` installs all differential backends.
+`enrichment` installs `mRNA[enrichment,activity]`; `functional` keeps
+decoupler and also includes mRNA. mRNA requires Python >=3.12, so these two
+extras are available on Python 3.12+ while the core keeps its Python 3.10+
+floor. The limma extra selects John Mulvey's PyPI `pylimma`, not the distinct
+`python-limma` project sharing its import name; mixed installations are
+rejected.
 Heavy models are imported only when requested. Importing cellscope no
 longer requires the unrelated `atopos` utility package.
 
@@ -200,4 +227,6 @@ their presence does not guarantee suitability or convergence on a study.
 Future work includes more reference atlases, model benchmarking, joint
 compositional regression, neighborhood differential abundance, and larger
 data/backed-array optimization. Spatial spot mapping and ATAC pipelines
-remain separate package responsibilities.
+remain separate package responsibilities: spatial analyses live in
+`spatialscope`, which delegates mature Squidpy statistics through its
+`spatialscope[squidpy]` optional extra rather than adding them here.

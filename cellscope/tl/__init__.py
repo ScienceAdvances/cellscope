@@ -15,6 +15,14 @@ from ._differential import (
     markers,
     pseudobulk_de,
 )
+from ._enrichment import (
+    activity_de,
+    consensus_activity,
+    gsea,
+    network,
+    ora,
+    score_gene_sets,
+)
 from ._harmony import harmony
 from ._integration import bbknn, reference_mapping, scanvi, scvi
 from ._perturbation import mixscape, perturbation_distance
@@ -27,6 +35,7 @@ from ._trajectory import palantir, slingshot, tradeseq, trajectory, velocity
 __all__ = [
     "PhenoTrackResult",
     "activity",
+    "activity_de",
     "add_label",
     "annotate",
     "aucell",
@@ -35,6 +44,7 @@ __all__ = [
     "celltypist",
     "communication",
     "composition_test",
+    "consensus_activity",
     "copykat",
     "de_methods",
     "deseq",
@@ -45,13 +55,16 @@ __all__ = [
     "get_rank_array",
     "glmpca",
     "grn",
+    "gsea",
     "harmony",
     "infercnv",
     "leiden",
     "markers",
     "milo",
     "mixscape",
+    "network",
     "nichenet",
+    "ora",
     "palantir",
     "pca",
     "perturbation_distance",
@@ -64,6 +77,7 @@ __all__ = [
     "scanvi",
     "sccoda",
     "scenic_regulons",
+    "score_gene_sets",
     "score_genes",
     "scvi",
     "slingshot",

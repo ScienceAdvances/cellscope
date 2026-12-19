@@ -35,7 +35,7 @@ def aucell(data, gene_list=None, *, network=None, mod="gex", use_raw=False, **kw
 
 def activity(data, network, *, method="ulm", mod="gex", use_raw=False, **kwargs):
     """Infer pathway or TF activities using an explicit decoupler network."""
-    if method not in {"ulm", "mlm", "aucell", "ora", "gsva", "gsea", "viper"}:
+    if method not in {"ulm", "mlm", "aucell", "ora", "gsva", "gsea", "viper", "zscore"}:
         raise ValueError("Unsupported decoupler activity method")
     dc = dependency("decoupler", "functional")
     adata = modality(data, mod)

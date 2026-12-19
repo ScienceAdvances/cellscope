@@ -6,6 +6,15 @@ outside this repository for separate packages.
 Use cellscope for RNA workflows and immune for VDJ, clones, and joint
 clone/state analysis. Both use native scverse data objects.
 
+Spatial transcriptomics belongs to `spatialscope`, which follows the same
+`io / pp / tl / pl` shape and AnnData contract but does not depend on cellscope.
+Scanpy stays the RNA backend here; Squidpy-backed spatial graphs, spatial
+autocorrelation, neighborhood/permutation tests and image features are
+SpatialScope's optional `spatialscope[squidpy]` backends. To continue a cellscope
+workflow with spatial analysis, write h5ad and call
+`spatialscope.external.from_cellscope`; see spatialscope's ECOSYSTEM.md for the
+dependency direction and expression-convention handoff.
+
 ```python
 import cellscope as cs
 
@@ -18,7 +27,48 @@ composition = cs.tl.cell_composition(adata, groupby="cell_type")
 
 Install `cellscope[clustering]` for Leiden, `cellscope[functional]` for
 decoupler scores, `cellscope[differential]` for sample-level count inference,
-and `cellscope[integration]` for optional scvi-tools models.
+`cellscope[enrichment]` for mRNA-backed ORA, GSEA, gene-set scoring and
+activity consensus, and `cellscope[integration]` for optional scvi-tools models.
+`functional` and `enrichment` install the sibling `mRNA` package, which
+requires Python 3.12 or newer.
+
+## Enrichment and activity
+
+Enrichment and combined decoupler activity are provided by the sibling `mRNA`
+package instead of a second implementation. `cs.tl.ora`, `cs.tl.gsea`, and
+`cs.tl.score_gene_sets` operate on a cellscope result table stored in
+`uns["cellscope"][key]`, select one contrast, and write result tables and
+resolved resource provenance back under `uns["cellscope"]`.
+
+```python
+import cellscope as cs
+
+cs.pp.normalize(adata)
+results, models = cs.tl.differential_expression(
+    pdata,
+    design="~ donor_id + condition",
+    contrast=("condition", "post", "pre"),
+    groups_col="cell_type",
+    key_added="de",
+)
+ora = cs.tl.ora(pdata, gene_sets="GO_Biological_Process_2023", key="de",
+                group="T", gene_id_col="symbol")
+gsea = cs.tl.gsea(pdata, gene_sets="KEGG_2021_Human", key="de",
+                  group="T", gene_id_col="symbol", key_added="gsea")
+cs.pl.enrichment(pdata, key="ora", kind="dot")
+cs.pl.gsea_dotplot(pdata, key="gsea")
+cs.pl.gsea_ridge(pdata, key="gsea")
+```
+
+`cs.tl.gsea` stores running-score profiles beside the table for
+`cs.pl.gsea` (one term) and `cs.pl.gsea_ridge`. `cs.tl.activity_de` tests
+activity features between groups using mRNA's pairwise Wilcoxon/t-test
+contract. `cs.tl.network` and `cs.tl.consensus_activity` expose decoupler
+resources and multi-method consensus on normalized expression; results are
+stored in `obsm` with provenance in `uns["cellscope"]`. Cell-level marker
+p-values remain exploratory; prefer pseudobulk DE for condition inference. See
+[the enrichment guide](docs/enrichment.md) for contrast selection, identifier
+mapping, and plotting options.
 
 ## Public API
 

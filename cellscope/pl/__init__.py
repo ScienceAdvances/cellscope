@@ -1,12 +1,20 @@
 """Plotting namespace with explicit multi-format export and native returns."""
 
 from ._detection import celltype_embedding, gene_abundance, gene_detection, gene_embedding
+from ._enrichment import (
+    activity_heatmap,
+    enrichment,
+    gsea,
+    gsea_dotplot,
+    gsea_ridge,
+)
 from ._pca import pca_variance_ratio
 from ._phenotrack import phenotrack
 from ._phenotrack_ternary import phenotrack_ternary
 from ._plots import cell_composition, dotplot, embedding, heatmap, qc, volcano
 
 __all__ = [
+    "activity_heatmap",
     "auc_heatmap",
     "cell_composition",
     "cell_ratio",
@@ -14,9 +22,13 @@ __all__ = [
     "dimplot",
     "dotplot",
     "embedding",
+    "enrichment",
     "gene_abundance",
     "gene_detection",
     "gene_embedding",
+    "gsea",
+    "gsea_dotplot",
+    "gsea_ridge",
     "heatmap",
     "pca_variance_ratio",
     "phenotrack",

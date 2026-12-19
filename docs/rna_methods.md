@@ -134,7 +134,8 @@ interfaces reused by this extension.
 | Trajectories and velocity | `tl.trajectory` (PAGA/DPT), `tl.slingshot`, `tl.palantir`, `tl.velocity`, `tl.tradeseq` |
 | Markers and replicated differential expression | `tl.find_markers`, `tl.find_all_markers`, `tl.pseudobulk`, `tl.pseudobulk_de`, `tl.differential_expression` |
 | Differential composition | `tl.sccoda` (also tascCODA via `tree_levels`), `tl.milo` |
-| Pathway and TF activity | `tl.activity`, `tl.aucell`, `tl.score_genes` |
+| Pathway and TF activity | `tl.activity`, `tl.aucell`, `tl.score_genes`, `tl.score_gene_sets`, `tl.network`, `tl.consensus_activity`, `tl.activity_de` |
+| Functional enrichment | `tl.ora`, `tl.gsea` (mRNA-backed; see [enrichment](enrichment.md)) |
 | Expression regulatory networks | `tl.grn` (Arboreto), `tl.scenic_regulons` (motif pruning), `tl.regulon_activity` (pySCENIC AUCell) |
 | Cell communication and ligand activity | `tl.communication` (LIANA methods), `tl.nichenet` |
 | RNA perturbation responses | `tl.mixscape`, `tl.perturbation_distance` |
