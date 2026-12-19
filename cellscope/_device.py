@@ -42,10 +42,6 @@ def _probe(kind):
         rsc = import_module("rapids_singlecell")
         for name in ("cuml", "cugraph", "cuvs"):
             import_module(name)
-        if kind == "doublets":
-            xgb = import_module("xgboost")
-            if not xgb.build_info().get("USE_CUDA", False):
-                return False, "XGBoost was built without CUDA"
         return True, f"CUDA device {cp.cuda.runtime.getDevice()} / {rsc.__name__}"
     except Exception as error:  # noqa: BLE001 - optional CUDA stacks can fail ABI initialization
         # Probe failures include driver/runtime ABI errors, not just imports.
@@ -59,7 +55,7 @@ def device_info(*, refresh=False):
     return {
         "device": feedback.settings.device,
         **{kind: dict(zip(("available", "detail"), _probe(kind), strict=True))
-           for kind in ("rapids", "doublets", "torch")},
+           for kind in ("rapids", "torch")},
     }
 
 

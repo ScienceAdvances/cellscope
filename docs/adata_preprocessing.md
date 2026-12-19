@@ -38,6 +38,16 @@ adata = cs.pp.filter_qc(
 
 原来的 `cs.pp.cellbender(raw_path, output_path, ...)` 文件接口仍兼容，也可显式使用 `cs.pp.cellbender_file`。
 
+## DecontX
+
+只有 filtered matrix 时，可用 Bioconductor 的 `decontX` 估计环境 RNA。Python 环境安装 `cellscope[r]`，rpy2 所用的 R 环境运行 `BiocManager::install("decontX")`。
+
+```python
+adata = cs.pp.decontX(adata, layer="counts", batch_key="Sample", random_state=1314)
+```
+
+`layer` 应指向过滤后保留细胞的原始 UMI 计数。如果计数只在 X 中，使用 `layer=None`。用 `batch_key` 标识捕获文库，可用 `cluster_key` 提供细胞分群。校正计数写入 `layers["decontx_counts"]`，污染比例写入 `obs["decontx_contamination"]`。原始表达和输入层保留。若校正层要用于要求整数的流程，可设置 `round_counts=True`，再在后续步骤显式指定该层。
+
 ## 基础 QC
 
 `min_genes` 指一个细胞至少检出多少基因；`min_cells` 指一个基因在一个样本内至少被多少细胞检出。最小阈值可传标量或完整的样本字典。逐批计算，并迭代到细胞/基因集合稳定。
@@ -53,7 +63,9 @@ adata = cs.pp.filter_qc(
 
 ## scDblFinder
 
-用户入口是 `cs.pp.scDblFinder`，默认用 X，后端为 scDblFinderPy，不经过 R。内部按文库独立运行，新增 `scDblFinder_score`、`scDblFinder_class`、`predicted_doublet`，并保存逐文库阈值。
+用户入口是 `cs.pp.scDblFinder`，默认从 X 读取整数 UMI counts。它通过 rpy2 调用 Bioconductor 原版 scDblFinder，将 `batch_key` 作为捕获文库传给 R 的 `samples`。结果写入 `scDblFinder_score`、`scDblFinder_class` 和 `predicted_doublet`。R 返回的判定阈值保存在 `uns["scDblFinder_thresholds"]`。
+
+Python 需安装 `cellscope[r]`。R 需安装 `Matrix`、`SingleCellExperiment`、`BiocParallel` 和 `scDblFinder`。要使用系统 R，在调用前设置 `R_HOME="$(/usr/bin/R RHOME)"`，然后启动 Python。`cs.pp.scdblfinder` 默认读取 `layers["counts"]`，用于只添加注释。额外参数采用 R scDblFinder 的名称。
 
 `remove_doublets=False` 只注释；True 返回 singlet 子集。所有输入细胞的分数/标签保存在 `uns['scDblFinder_all_calls']`。不要将 doublet 预测理解为细胞类型或治疗响应结论。
 
@@ -71,4 +83,4 @@ adata = cs.pp.filter_qc(
 
 失败原因写入 obs 的 `qc_fail_mito`、`qc_fail_mad`、`qc_fail_fixed`、`filter_qc_pass`。全部决策、逐样本阈值和摘要保存在 uns 中，可导出 CSV。
 
-本接口属于用户指定的 Scanpy 分析扩展，不声称为 Rojas2023 原文的预处理步骤。CellBender 和 scDblFinderPy 使用已有官方 Python 后端，未重写科学算法。
+本接口属于用户指定的 Scanpy 分析扩展，不声称为 Rojas2023 原文的预处理步骤。CellBender 和 scDblFinder 分别调用各自的 Python 和 R 原版实现。

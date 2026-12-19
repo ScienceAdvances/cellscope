@@ -1,6 +1,6 @@
 # PhenoTrack：用已有单细胞状态追踪克隆表型
 
-本模块接收 Scanpy 分群/人工注释或单细胞状态概率，不使用 GeneVector。
+本模块接收 Scanpy 分群/人工注释或单细胞状态概率。
 输入的 clone_key 由 immune 或用户上游流程定义；本模块不会重新定义 TCR 克隆，
 也不执行 CloneTrack 的疫苗诱导克隆筛选。
 

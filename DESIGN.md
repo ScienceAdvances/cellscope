@@ -52,12 +52,10 @@ the model's own supported methods.
 ```python
 import cellscope as cs
 
-cs.io       # Native readers, identifiers, multimodal assembly, persistence
+cs.io       # Data exchange, example datasets, result extraction and diagnostics
 cs.pp       # Preprocessing and QC
 cs.tl       # Expression/state tools and sample-level statistics
 cs.pl       # Plotting
-cs.get      # Tabular result access
-cs.datasets # Deterministic example datasets
 ```
 
 ### IO
@@ -113,11 +111,11 @@ cs.datasets # Deterministic example datasets
 native axes/plot objects and do not save files implicitly. A caller can pass
 axes and explicitly save the resulting figure.
 
-`get.obs_df`, `get.markers_df`, and `get.result` return extracted copies.
-`datasets.toy_rna()` creates deterministic raw-count data.
+`io.obs_df`, `io.markers_df`, and `io.result` return extracted copies.
+`io.toy_rna()` creates deterministic raw-count data.
 
-`get.de_df` extracts copied canonical differential tables. Cell-marker
-tables are available through `get.markers_df(..., key='find_all_markers')`.
+`io.de_df` extracts copied canonical differential tables. Cell-marker
+tables are available through `io.markers_df(..., key='find_all_markers')`.
 
 ## Statistical contract
 

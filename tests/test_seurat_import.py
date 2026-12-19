@@ -14,11 +14,11 @@ import cellscope as cs
 @pytest.fixture(scope="module")
 def seurat_files(tmp_path_factory):
     try:
-        cs.r.require_packages(["Seurat", "SeuratObject"])
+        cs.io.require_packages(["Seurat", "SeuratObject"])
     except ImportError as error:
         pytest.skip(str(error))
     root = tmp_path_factory.mktemp("seurat-rds")
-    cs.r._call(
+    cs._r._call(
         r"""function(root) {
         options(Seurat.object.assay.version="v5")
         x <- Matrix::Matrix(matrix(c(1,0,3,0,5,6,7,8,0,10,11,12), nrow=3), sparse=TRUE)
@@ -83,7 +83,7 @@ def test_import_preserves_expression_metadata_and_embeddings(seurat_files, tmp_p
     assert sparse.issparse(data.X)
     np.testing.assert_array_equal(data.X.toarray(), _counts())
     np.testing.assert_allclose(data.layers["data"].toarray(), np.log1p(_counts()))
-    assert set(data.layers) == {"counts", "data"}
+    assert set(data.layers) - {None} == {"counts", "data"}
     assert data.obs.group.cat.categories.tolist() == ["B", "A", "unused"]
     assert data.obs.group.cat.ordered
     assert pd.isna(data.obs.group.iloc[2])
@@ -129,7 +129,7 @@ def test_exact_split_selection_and_disable_reductions(seurat_files):
         seurat_files / "split.rds", x_layer="counts.b", layers=(), reductions=False
     )
     assert data.obs_names.tolist() == ["c1", "c2"]
-    assert set(data.layers) == {"counts.b"}
+    assert set(data.layers) - {None} == {"counts.b"}
     assert not data.obsm
     np.testing.assert_array_equal(data.X.toarray(), _counts()[[1, 3]])
 

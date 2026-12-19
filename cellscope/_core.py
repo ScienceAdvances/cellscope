@@ -58,3 +58,28 @@ def sync_obs(data, mod="gex"):
         adata = data.mod[mod]
         for col in adata.obs:
             data.obs[f"{mod}:{col}"] = adata.obs[col].reindex(data.obs_names)
+
+
+def _groups(adata, key):
+    if adata.n_obs == 0 or adata.n_vars == 0:
+        raise ValueError("Preprocessing requires a nonempty cell-by-gene matrix")
+    if key is None:
+        return {"all": np.arange(adata.n_obs)}
+    if key not in adata.obs or adata.obs[key].isna().any():
+        raise ValueError("batch_key must identify nonmissing capture-library labels")
+    groups = adata.obs.groupby(key, observed=True, sort=False).indices
+    if len({str(k) for k in groups}) != len(groups):
+        raise ValueError("Batch labels must remain unique when converted to strings")
+    return {str(k): v for k, v in groups.items()}
+
+
+def _labels(adata, key):
+    if key not in adata.obs or adata.obs[key].isna().any():
+        raise ValueError(f"Nonmissing observation metadata required: {key}")
+    return adata.obs[key].astype(str).to_numpy()
+
+
+def _output(adata, matrix, key):
+    if matrix.shape != adata.shape:
+        raise ValueError("Backend output does not match the input cell/feature dimensions")
+    adata.layers[key] = sparse.csr_matrix(matrix) if sparse.issparse(matrix) else matrix

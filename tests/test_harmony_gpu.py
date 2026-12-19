@@ -10,7 +10,7 @@ from scipy import sparse
 
 import cellscope as cs
 from cellscope import _device
-from cellscope.tools import _api, _harmony
+from cellscope.tl import _clustering, _harmony
 
 
 @pytest.fixture
@@ -91,7 +91,7 @@ def test_gpu_harmony_failure_does_not_write_result(monkeypatch, data, bad_result
 
 def test_explicit_cugraph_flavor_routes_gpu(monkeypatch, data):
     calls = []
-    monkeypatch.setattr(_api, "run_scanpy", lambda *args, **kwargs: calls.append(kwargs))
+    monkeypatch.setattr(_clustering, "run_scanpy", lambda *args, **kwargs: calls.append(kwargs))
     cs.tl.leiden(data, flavor="cugraph", directed=False)
     assert calls[0]["device"] == "gpu"
     assert "flavor" not in calls[0]

@@ -11,14 +11,14 @@ import cellscope as cs
 
 def _require_r(packages):
     try:
-        cs.r.require_packages(packages)
+        cs.io.require_packages(packages)
     except ImportError as error:
         pytest.skip(str(error))
 
 
 @pytest.mark.parametrize("selection", ["implicit", "named", "array", "disabled", "legacy"])
 def test_pca_caps_components_for_actual_feature_selection(selection):
-    data = cs.datasets.toy_rna(n_cells=100, n_genes=60)
+    data = cs.io.toy_rna(n_cells=100, n_genes=60)
     cs.pp.normalize(data)
     mask = np.arange(data.n_vars) < 10
     data.var["highly_variable"] = mask
@@ -42,7 +42,7 @@ def test_sce_roundtrip_keeps_nullable_boolean_values():
     data.obs["flag"] = pd.array([True, False, None], dtype="boolean")
     data.obs["all_missing"] = pd.array([None] * 3, dtype="boolean")
     data.obs["number"] = pd.array([1.5, None, 3.5], dtype="Float64")
-    restored = cs.r.from_sce(cs.r.to_sce(data))
+    restored = cs.io.from_sce(cs.io.to_sce(data))
     pd.testing.assert_series_equal(restored.obs.flag, data.obs.flag)
     pd.testing.assert_series_equal(restored.obs.all_missing, data.obs.all_missing)
     np.testing.assert_allclose(
@@ -52,19 +52,19 @@ def test_sce_roundtrip_keeps_nullable_boolean_values():
 
 
 def test_r_named_vectors_keep_values_order_and_duplicate_names():
-    _require_r(["jsonlite"])
-    result = cs.r._call("function() c(b=2, a=1, b=NA_real_)")
+    _require_r(["Matrix"])
+    result = cs._r._call("function() c(b=2, a=1, b=NA_real_)")
     assert isinstance(result, pd.Series)
     assert result.index.tolist() == ["b", "a", "b"]
     np.testing.assert_allclose(result.to_numpy(), [2, 1, np.nan], equal_nan=True)
-    strings = cs.r._call('function() c(second="x", first="y")')
+    strings = cs._r._call('function() c(second="x", first="y")')
     assert strings.tolist() == ["x", "y"]
     assert strings.index.tolist() == ["second", "first"]
 
 
 def test_soupx_allows_rounding_override_without_changing_counts():
     pytest.importorskip("soupx")
-    data = cs.datasets.toy_rna(n_cells=100, n_genes=60)
+    data = cs.io.toy_rna(n_cells=100, n_genes=60)
     before = data.layers["counts"].toarray().copy()
     cs.pp.soupx(
         data,
@@ -80,7 +80,7 @@ def test_soupx_allows_rounding_override_without_changing_counts():
 
 
 def test_soupx_rejects_input_channel_override():
-    data = cs.datasets.toy_rna(n_cells=100, n_genes=60)
+    data = cs.io.toy_rna(n_cells=100, n_genes=60)
     with pytest.raises(ValueError, match="input channel"):
         cs.pp.soupx(
             data,

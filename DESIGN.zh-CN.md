@@ -58,12 +58,10 @@ import cellscope as cs
 
 | 模块 | 职责 |
 | --- | --- |
-| `cs.io` | 原生数据读取、细胞标识、多模态组装与保存 |
+| `cs.io` | 数据读写、细胞标识、多模态组装、结果提取、示例数据与运行环境检查 |
 | `cs.pp` | 预处理与质控 |
 | `cs.tl` | 表达/状态分析、样本层面的统计 |
 | `cs.pl` | 绘图 |
-| `cs.get` | 结果与注释提取 |
-| `cs.datasets` | 可复现的示例数据 |
 
 ## 4. 主要接口
 
@@ -121,7 +119,7 @@ import cellscope as cs
 
 新绘图接口返回原生坐标轴或绘图对象，不隐式保存文件。调用者可以传入坐标轴，并显式保存图像。
 
-`get.obs_df`、`get.markers_df` 和 `get.result` 返回提取结果的副本。`datasets.toy_rna()` 生成可复现的原始计数示例。
+`io.obs_df`、`io.markers_df` 和 `io.result` 返回提取结果的副本。`io.toy_rna()` 生成可复现的原始计数示例。
 
 ## 5. 统计分析约定
 
@@ -168,7 +166,7 @@ import cellscope as cs
 
 多重校正在每个细胞分组的受检基因内进行，不默认跨整个研究的全部细胞类型与 contrast 校正。PyDESeq2 的独立过滤/Cook's 规则可能产生缺失 p 值或校正值，应保留而不是改成零。
 
-`tl.differential_expression` 返回结果表和原生模型映射；`tl.pseudobulk_de` 还返回聚合后的 AnnData。`get.de_df` 可提取保存结果的副本。`uns["cellscope"][key]` 记录结果、方法、版本、公式、contrast、过滤设置、设计矩阵和对比权重，大型原生模型不写入 `uns`。
+`tl.differential_expression` 返回结果表和原生模型映射；`tl.pseudobulk_de` 还返回聚合后的 AnnData。`io.de_df` 可提取保存结果的副本。`uns["cellscope"][key]` 记录结果、方法、版本、公式、contrast、过滤设置、设计矩阵和对比权重，大型原生模型不写入 `uns`。
 
 完整用法见 [差异分析指南](docs/differential-expression.md) 和 [可运行示例](examples/differential_expression.py)。不同 Python 移植后端的结果不保证与所有 R 版本一致；当前验证是适配器与实际 Python 后端的一致性，不是全包 R 数值等价认证。
 

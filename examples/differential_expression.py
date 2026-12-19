@@ -4,7 +4,7 @@ import cellscope as cs
 
 
 def main(method="pydeseq2"):
-    data = cs.datasets.toy_rna(n_cells=160, n_genes=60)
+    data = cs.io.toy_rna(n_cells=160, n_genes=60)
     cs.pp.normalize(data)
     markers = cs.tl.find_all_markers(data, groupby="cell_type", method="wilcoxon")
     results, profiles, models = cs.tl.pseudobulk_de(

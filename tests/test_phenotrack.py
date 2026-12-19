@@ -13,7 +13,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 import cellscope as cs
-from cellscope.tools._phenotrack import resolve_phenotrack
+from cellscope.tl._phenotrack import resolve_phenotrack
 
 
 @pytest.fixture

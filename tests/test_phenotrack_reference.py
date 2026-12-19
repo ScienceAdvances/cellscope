@@ -18,7 +18,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 import cellscope as cs
-from cellscope.tools._phenotrack import REFERENCE_SHA256
+from cellscope.tl._phenotrack import REFERENCE_SHA256
 
 
 @contextmanager

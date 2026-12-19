@@ -1,9 +1,8 @@
 # Import Seurat RDS objects
 
 `cellscope.io.read_seurat_rds` reads a local Seurat RDS and returns an in-memory
-AnnData. The reader uses Seurat's public layer accessors through the existing
-isolated Rscript bridge. No intermediate h5Seurat file, rpy2 installation, or
-manual export in an R session is needed.
+AnnData. R reads the RDS with `readRDS()`. The reader uses Seurat's public
+layer accessors through rpy2 and transfers sparse matrices to SciPy in memory.
 
 The implementation is tested with Seurat **5.5.1** and SeuratObject **5.4.0**,
 including `Assay5` and legacy `Assay` objects stored by the current version.
@@ -14,14 +13,15 @@ This does not guarantee compatibility with every historical RDS class version.
 
 ## Requirements
 
-Install R and these packages in the library used by Rscript:
+Install the Python extra with `python -m pip install "cellscope[r]"`. In the R
+library used by rpy2, install:
 
 ```r
-install.packages(c("Seurat", "SeuratObject", "Matrix", "jsonlite"))
+install.packages(c("Seurat", "SeuratObject", "Matrix"))
 ```
 
-Use Seurat and SeuratObject >= 5. Set `CELLSCOPE_RSCRIPT` to an alternate
-Rscript executable and `R_LIBS_USER` to a private R library if needed.
+Use Seurat and SeuratObject >= 5. Set `R_HOME` before the first rpy2 import to
+select R, and `R_LIBS_USER` if you use a private R library.
 Importing cellscope does not start R or install anything.
 
 ## Basic use
@@ -98,6 +98,7 @@ adata = cs.io.read_seurat_rds(
 )
 ```
 
+The timeout is checked by embedded R at interruption points during the R call.
 `scale.data` is excluded by default to avoid loading a large dense matrix.
 An additional layer missing some X cells/features is padded with **NaN**, not
 zero, and a warning explains the dense allocation. Alignments requiring more

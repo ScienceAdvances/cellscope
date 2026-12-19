@@ -8,12 +8,12 @@ import pandas as pd
 import pytest
 
 import cellscope as cs
-from cellscope.plotting._output import figures
+from cellscope.pl._output import figures
 
 
 @pytest.fixture
 def rna():
-    data = cs.datasets.toy_rna(n_cells=60, n_genes=20)
+    data = cs.io.toy_rna(n_cells=60, n_genes=20)
     cs.pp.qc(data)
     data.obsm['X_umap'] = np.random.default_rng(0).normal(size=(60, 2))
     data.uns['pca'] = {'variance_ratio': np.geomspace(.1, .001, 10)}

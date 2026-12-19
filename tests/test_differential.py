@@ -7,7 +7,7 @@ from anndata import AnnData
 from scipy import sparse
 
 import cellscope as cs
-from cellscope.tools._differential import _design
+from cellscope.tl._differential import _design
 
 
 @pytest.fixture
@@ -75,10 +75,10 @@ def test_find_all_filters_and_legacy_layout(expression):
     assert {"a", "b"}.issubset(set(table["group"]))
     assert set(table["group"]).issubset({"a", "b", "c"})
     assert table["log2FoldChange"].ge(1).all()
-    extracted = cs.get.markers_df(expression, key="find_all_markers", group="a")
+    extracted = cs.io.markers_df(expression, key="find_all_markers", group="a")
     assert set(extracted["group"]) == {"a"}
     extracted["gene"] = "changed"
-    assert not cs.get.de_df(expression, key="find_all_markers")["gene"].eq("changed").any()
+    assert not cs.io.de_df(expression, key="find_all_markers")["gene"].eq("changed").any()
     legacy = cs.tl.find_all_markers(expression, groupby="identity", legacy=True)
     assert legacy.index.name == "Feature"
     assert {"Identy", "LogFC", "Padj"}.issubset(legacy)
@@ -156,7 +156,7 @@ def test_actual_paired_backends_and_gene_alignment(profiles, method, module):
     )
     np.testing.assert_array_equal(before, profiles.X.toarray())
     pd.testing.assert_frame_equal(obs, profiles.obs)
-    entry = cs.get.result(profiles, "differential_expression")
+    entry = cs.io.result(profiles, "differential_expression")
     assert entry["params"]["method"] == method
     assert entry["designs"]["T"].shape == (12, 7)
     assert entry["contrasts"]["T"]["weight"].iloc[-1] == 1
@@ -245,7 +245,7 @@ def test_design_with_unusual_labels_and_interactions(profiles):
 def test_one_step_pseudobulk_de_and_multimodal(expression):
     pytest.importorskip("edgepython")
     pytest.importorskip("decoupler")
-    data = cs.datasets.toy_rna(n_cells=160, n_genes=60)
+    data = cs.io.toy_rna(n_cells=160, n_genes=60)
     joint = cs.io.create_mudata({"gex": data})
     table, pdata, models = cs.tl.pseudobulk_de(
         joint,
@@ -277,8 +277,8 @@ def test_results_h5_roundtrip_and_method_inventory(expression, profiles, tmp_pat
         cs.io.write(obj, path)
         restored = cs.io.read_h5ad(path)
         pd.testing.assert_frame_equal(
-            cs.get.de_df(obj, key=key).reset_index(drop=True),
-            cs.get.de_df(restored, key=key).reset_index(drop=True),
+            cs.io.de_df(obj, key=key).reset_index(drop=True),
+            cs.io.de_df(restored, key=key).reset_index(drop=True),
             check_dtype=False,
             check_categorical=False,
         )
@@ -287,7 +287,7 @@ def test_results_h5_roundtrip_and_method_inventory(expression, profiles, tmp_pat
 
 
 def test_pylimma_import_collision(profiles, monkeypatch):
-    import cellscope.tools._differential as de
+    import cellscope.tl._differential as de
 
     original = de.version
     monkeypatch.setattr(
@@ -317,7 +317,7 @@ def test_mature_expression_filter_keeps_gene_annotations(profiles):
     assert "gene59" not in set(result["gene"])
     assert {f"gene{i}" for i in range(6)}.issubset(set(result["gene"]))
     assert (
-        cs.get.result(profiles, "differential_expression")["params"]["filter_method"]
+        cs.io.result(profiles, "differential_expression")["params"]["filter_method"]
         == "filter_by_expr"
     )
 
@@ -348,7 +348,7 @@ def test_native_pts_option_and_scalar_numeric_identities(expression):
 def test_pseudobulk_without_cell_group_and_custom_sample_key():
     pytest.importorskip("edgepython")
     pytest.importorskip("decoupler")
-    data = cs.datasets.toy_rna(n_cells=160, n_genes=60)
+    data = cs.io.toy_rna(n_cells=160, n_genes=60)
     data.obs = data.obs.rename(columns={"sample_id": "biological_sample"})
     result, profiles, models = cs.tl.pseudobulk_de(
         data,

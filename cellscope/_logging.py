@@ -159,6 +159,10 @@ def verbose_enabled():
     return _LOGGER.isEnabledFor(std_logging.DEBUG)
 
 
+def info_enabled():
+    return _LOGGER.isEnabledFor(std_logging.INFO)
+
+
 def show_banner(version, *, force=False):
     """Show a plain ASCII logo once per process; no ANSI codes or dependencies."""
     global _BANNER_SHOWN
@@ -182,14 +186,15 @@ def show_banner(version, *, force=False):
     _BANNER_SHOWN = True
 
 
-def progress(message):
-    """Report a detailed DEBUG phase and update the long-operation heartbeat."""
+def progress(message, *, live=False):
+    """Report a phase and update the long-operation heartbeat."""
     task = _CURRENT.get()
-    phase = f"{task.label} | {message}" if task is not None else message
+    phase = message
     while task is not None:
         task.phase = phase
+        phase = f"{task.label} | {phase}"
         task = task.parent
-    debug(message)
+    (info if live else debug)(message)
 
 
 class _Task:
@@ -202,24 +207,26 @@ class _Task:
         self.stop = threading.Event()
         self.thread = None
 
-    def heartbeat(self, interval):
+    def heartbeat(self, interval, emit):
         while not self.stop.wait(interval):
-            debug(f"RUNNING {self.label} | {self.phase} | elapsed {time.monotonic() - self.started:.1f}s")
+            emit(f"RUNNING {self.label} | {self.phase} | elapsed {time.monotonic() - self.started:.1f}s")
 
 
 @contextlib.contextmanager
-def operation(label, detail="", *, sample=False):
+def operation(label, detail="", *, sample=False, live=False):
     """Emit start/success/failure and a bounded-lifetime heartbeat for opaque work."""
     task = _Task(label)
     if task.parent is not None:
         task.parent.phase = label
     token = _CURRENT.set(task)
-    emit = info if task.parent is None or sample else debug
+    emit = info if task.parent is None or sample or live else debug
     start_detail = detail if verbose_enabled() else detail.split(" | ", 1)[0]
     emit(f"START {label}" + (f" | {start_detail}" if start_detail else ""))
-    if task.parent is None and settings.heartbeat_interval > 0 and verbose_enabled():
+    debug_heartbeat = task.parent is None and verbose_enabled()
+    live_heartbeat = live and info_enabled() and (task.parent is None or not verbose_enabled())
+    if settings.heartbeat_interval > 0 and (debug_heartbeat or live_heartbeat):
         task.thread = threading.Thread(
-            target=task.heartbeat, args=(settings.heartbeat_interval,), daemon=True,
+            target=task.heartbeat, args=(settings.heartbeat_interval, info if live else debug), daemon=True,
             name="cellscope-feedback",
         )
         task.thread.start()
@@ -248,10 +255,10 @@ def operation(label, detail="", *, sample=False):
 
 
 @contextlib.contextmanager
-def batch(label, name, index, total, *, cells=None):
+def batch(label, name, index, total, *, cells=None, live=False):
     """Known batch position, not an estimated completion percentage."""
     detail = f"{cells:,} cells" if cells is not None else ""
-    with operation(f"{label} [{index}/{total}] {name}", detail, sample=True) as task:
+    with operation(f"{label} [{index}/{total}] {name}", detail, sample=True, live=live) as task:
         task.batch_name = str(name)
         yield task
 
@@ -337,6 +344,8 @@ def instrument_namespace(namespace, prefix):
     for name in getattr(namespace, "__all__", ()):
         function = vars(namespace).get(name)
         if not inspect.isfunction(function) or not function.__module__.startswith("cellscope."):
+            continue
+        if function.__module__ in {"cellscope._logging", "cellscope._device", "cellscope._r", "cellscope.io._datasets", "cellscope.io._results"}:
             continue
         if name in {"set_cell_ids", "de_methods", "read_json", "get_rank_array"}:
             continue

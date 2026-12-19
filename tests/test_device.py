@@ -139,17 +139,17 @@ def test_cpu_full_workflow():
 
 @pytest.mark.parametrize("gpu,expected_iterations", [(True, 100), (False, 2)])
 def test_workflow_uses_backend_specific_leiden_iterations(monkeypatch, gpu, expected_iterations):
-    from cellscope.tools import _api
+    from cellscope.tl import _clustering
 
     adata = AnnData(np.ones((30, 6)))
     adata.obsm["X_pca"] = np.ones((30, 3))
     for name in ("normalize", "highly_variable_genes", "neighbors"):
         monkeypatch.setattr(cs.pp, name, lambda *args, **kwargs: None)
     for name in ("pca", "umap"):
-        monkeypatch.setattr(_api, name, lambda *args, **kwargs: None)
-    monkeypatch.setattr(_api, "select_gpu", lambda *args, **kwargs: gpu)
+        monkeypatch.setattr(_clustering, name, lambda *args, **kwargs: None)
+    monkeypatch.setattr(_clustering, "select_gpu", lambda *args, **kwargs: gpu)
     calls = []
-    monkeypatch.setattr(_api, "leiden", lambda *args, **kwargs: calls.append(kwargs))
-    _api.workflow(adata, n_pcs=3)
+    monkeypatch.setattr(_clustering, "leiden", lambda *args, **kwargs: calls.append(kwargs))
+    _clustering.workflow(adata, n_pcs=3)
     assert calls[0]["n_iterations"] == expected_iterations
     assert calls[0]["device"] == ("gpu" if gpu else "cpu")

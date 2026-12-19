@@ -1,7 +1,6 @@
 """Merged-data contracts: batch isolation, X defaults, and non-destructive backup."""
 
 import json
-import types
 
 import anndata as ad
 import numpy as np
@@ -11,8 +10,8 @@ from anndata import AnnData
 from scipy import sparse
 
 import cellscope as cs
-from cellscope.preprocessing import _adata_preprocessing as api
-from cellscope.preprocessing import _python_qc
+from cellscope.pp import _cellbender as api
+from cellscope import _r as r
 
 
 def _merged():
@@ -119,18 +118,27 @@ def test_scdblfinder_defaults_to_x_and_optional_filter_retains_all_calls(monkeyp
                                    index=[f"c{i}" for i in range(40)]))
     obj.layers["counts"] = sparse.csr_matrix(np.full((40, 5), 99))
 
-    def compute(working, **kwargs):
-        assert np.all(working.X.data == 1)
-        working.obs["scDblFinder_score"] = [1.] + [0.] * 19
-        working.obs["scDblFinder_class"] = ["doublet"] + ["singlet"] * 19
-        working.uns["scDblFinder_threshold"] = 0.5
-        return working
+    def compute(code, *, x, cells, genes, samples, seed, **kwargs):
+        assert "scDblFinder::scDblFinder" in code
+        assert sparse.isspmatrix_csc(x)
+        assert x.shape == (5, 40)
+        assert np.all(x.data == 1)
+        assert list(genes) == list(obj.var_names)
+        assert samples.tolist() == ["a"] * 20 + ["b"] * 20
+        assert seed == 17
+        scores = np.zeros(len(cells))
+        scores[[0, 20]] = 1
+        return {"cells": cells[::-1], "score": scores[::-1],
+                "class": np.where(scores[::-1] > .5, "doublet", "singlet"),
+                "threshold": None, "version": ["1.26.9"]}
 
-    monkeypatch.setattr(_python_qc, "dependency", lambda *args: types.SimpleNamespace(compute_doublet_score=compute))
-    result = cs.pp.scDblFinder(obj, batch_key="batch", remove_doublets=True)
+    monkeypatch.setattr(r, "_call", compute)
+    result = cs.pp.scDblFinder(obj, batch_key="batch", random_state=17, remove_doublets=True)
     assert result.n_obs == 38
     assert obj.obs.predicted_doublet.sum() == 2
     assert result.uns["scDblFinder_all_calls"].shape[0] == 40
+    assert obj.obs.index[obj.obs.predicted_doublet].tolist() == ["c0", "c20"]
+    assert result.uns["cellscope"]["scdblfinder"]["backend"] == "R:scDblFinder"
     assert np.all(obj.layers["counts"].data == 99)
 
 

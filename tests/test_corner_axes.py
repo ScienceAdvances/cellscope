@@ -9,7 +9,7 @@ import cellscope as cs
 
 @pytest.mark.parametrize("shift,scale", [(0, 1), (1000, 100), (-10000, 0.001)])
 def test_dimplot_corner_axes_ignore_coordinate_range(tmp_path, shift, scale):
-    data = cs.datasets.toy_rna(n_cells=60, n_genes=20)
+    data = cs.io.toy_rna(n_cells=60, n_genes=20)
     coordinates = np.random.default_rng(0).normal(size=(60, 2)) * scale + shift
     data.obsm["X_umap"] = coordinates.copy()
     ordinary = cs.pl.embedding(data, color="sample_id", frameon=False)
@@ -30,7 +30,7 @@ def test_dimplot_corner_axes_ignore_coordinate_range(tmp_path, shift, scale):
 
 
 def test_multi_panel_corner_axes_and_normal_frame(tmp_path):
-    data = cs.datasets.toy_rna(n_cells=60, n_genes=20)
+    data = cs.io.toy_rna(n_cells=60, n_genes=20)
     data.obsm["X_umap"] = np.random.default_rng(0).normal(size=(60, 2))
     axes = cs.pl.dimplot(data, "umap", "panels", color=["sample_id", "cell_type"],
                          formats=("png",), outdir=tmp_path)

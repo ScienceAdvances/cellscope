@@ -47,7 +47,7 @@ expression; `.raw` is not automatically synonymous with raw counts.
 ```python
 import cellscope as cs
 
-adata = cs.datasets.toy_rna()
+adata = cs.io.toy_rna()
 cs.pp.normalize(adata)
 
 pair = cs.tl.find_markers(
@@ -211,8 +211,8 @@ Native models are returned, not serialized into `uns`:
 - pylimma: `(DGEList, voom output, moderated fit)` per group.
 - edgePython: `(DGEList, GLM fit, test result)` per group.
 
-`cs.get.de_df(pdata)` extracts a copied differential table.
-`cs.get.markers_df(adata, key='find_all_markers')` extracts a copied marker
+`cs.io.de_df(pdata)` extracts a copied differential table.
+`cs.io.markers_df(adata, key='find_all_markers')` extracts a copied marker
 table. Results can be persisted with `.h5ad`/`.h5mu`; retain or save native
 models separately using supported backend formats.
 

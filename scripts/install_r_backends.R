@@ -4,7 +4,7 @@ args <- commandArgs(trailingOnly=TRUE)
 if (any(!args %in% "--extended")) stop("Usage: Rscript install_r_backends.R [--extended]")
 options(repos=c(CRAN="https://cloud.r-project.org"))
 if (!requireNamespace("BiocManager", quietly=TRUE)) install.packages("BiocManager")
-install.packages(c("Matrix", "jsonlite"))
+install.packages("Matrix")
 BiocManager::install(c("SingleCellExperiment", "scran", "scry", "scDblFinder",
                        "slingshot", "tradeSeq", "DelayedMatrixStats"), ask=FALSE, update=FALSE)
 if ("--extended" %in% args) {

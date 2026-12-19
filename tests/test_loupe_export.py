@@ -84,7 +84,7 @@ def test_louper_download_checks_license_and_checksum(tmp_path, monkeypatch):
     import hashlib
     import io as stdio
 
-    from cellscope import _loupe
+    from cellscope.io import _loupe
 
     asset = b"test binary"
     monkeypatch.delenv("CELLSCOPE_LOUPER", raising=False)

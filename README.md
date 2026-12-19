@@ -9,7 +9,7 @@ clone/state analysis. Both use native scverse data objects.
 ```python
 import cellscope as cs
 
-adata = cs.datasets.toy_rna()
+adata = cs.io.toy_rna()
 cs.pp.qc(adata, min_genes=5)
 cs.tl.workflow(adata, n_top_genes=30, n_pcs=10)
 cs.pl.embedding(adata, color="cell_type")
@@ -20,18 +20,43 @@ Install `cellscope[clustering]` for Leiden, `cellscope[functional]` for
 decoupler scores, `cellscope[differential]` for sample-level count inference,
 and `cellscope[integration]` for optional scvi-tools models.
 
-The public namespaces are `io`, `pp`, `tl`, `pl`, `get`, and `datasets`.
+## Public API
+
+| Namespace | Responsibilities | Examples |
+| --- | --- | --- |
+| `cs.io` | Read, write, convert and extract data | `read_10x`, `toy_rna`, `de_df` |
+| `cs.pp` | Filter cells and prepare expression matrices | `qc`, `subset`, `normalize` |
+| `cs.tl` | Analyze expression, cell states and populations | `pca`, `leiden`, `infercnv` |
+| `cs.pl` | Visualize results | `embedding`, `dotplot`, `volcano` |
+
+### Migrating existing scripts
+
+The four namespaces are importable packages. Replace direct imports of
+`cellscope.preprocessing`, `cellscope.tools` and `cellscope.plotting` with
+`cellscope.pp`, `cellscope.tl` and `cellscope.pl`, respectively.
+
+- Use `cs.io` for functions previously under `cs.get` and `cs.datasets`,
+  for `read_json`, and for R conversions and backend checks.
+- Use `cs.pp.subset` for cell selection.
+- Use `cs.io.configure_logging()` and `cs.io.device_info()` for runtime configuration
+  and diagnostics. The `cs.settings` configuration object remains available.
+- See the [RNA method guide](docs/rna_methods.md) for the former method catalog.
+  The combined installation extra is now `cellscope[rna-methods]`.
+
+## Analysis features
+
+See [single-gene plots](docs/gene_detection.md) for separate cell type and expression maps, detection percentages and pseudobulk CPM intervals.
 
 Clone phenotype tracking is available through `cs.tl.phenotrack`,
 `cs.tl.phenotrack_aggregate`, `cs.pl.phenotrack`, and
 `cs.pl.phenotrack_ternary`. These accept existing Scanpy state annotations
-or state probabilities and supplied clone identities; no GeneVector is required.
+or state probabilities and supplied clone identities.
 See [PhenoTrack](docs/phenotrack.md) for normalization, unbalanced flows,
 equal-donor means, plotting and export.
 Runtime feedback defaults to concise INFO: an ASCII startup logo, current
 library and key results. DEBUG adds parameters, nested steps, backend epochs
 and long-task heartbeats. WARNING shows only warnings; QUIET disables messages. Configure it with
-`cs.settings.verbosity = "quiet"` or `cs.logging.configure(log_file="analysis.log")`.
+`cs.settings.verbosity = "quiet"` or `cs.io.configure_logging(log_file="analysis.log")`.
 Set `CELLSCOPE_BANNER=0` before import to hide only the logo. See the
 [runtime feedback guide](docs/user_feedback.md) for levels, batch messages and logging.
 
@@ -46,9 +71,9 @@ compatibility, legacy flags, and algorithms that retain their CPU interface.
 See [DESIGN.md](DESIGN.md) for purpose, ownership, data conventions,
 interfaces, statistical assumptions, dependencies, and extension plans.
 
-The [Single-cell Best Practices guide](docs/best_practices.md) maps tutorial
+The [Single-cell Best Practices guide](docs/rna_methods.md) maps tutorial
 chapters to Python-first interfaces, focused optional dependencies and explicit
-R backends. The RNA extension namespaces are `r` and `best_practices`. Inspect available routes with `cs.best_practices.methods()`.
+R backends. Use `cs.io.backend_status()` to check R availability.
 
 Chinese version: [DESIGN.zh-CN.md](DESIGN.zh-CN.md).
 
@@ -72,4 +97,8 @@ Embedding plots with small lower-left axes: see [dimplot guide](docs/dimplot.md)
 
 Numeric-axis PCA scree plots: see [PCA variance guide](docs/pca_variance_ratio.md).
 
+Single-cell CNV analysis and saved outputs are described in the [CopyKAT and infercnvpy guide](docs/cnv.md).
+
 All plotting functions share optional filename/outdir/formats/dpi export and native plot returns: [plot output guide](docs/plotting_output.md).
+
+See [Python and independent R workflows](docs/python_r_workflows.md) for sparse exports, SCE/Seurat RDS, standalone R scripts and result import.

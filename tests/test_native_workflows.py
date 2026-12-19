@@ -10,11 +10,11 @@ import cellscope as cs
 
 @pytest.fixture
 def rna():
-    return cs.datasets.toy_rna(n_cells=80, n_genes=40)
+    return cs.io.toy_rna(n_cells=80, n_genes=40)
 
 
 def test_namespaces_and_legacy_entry_points():
-    for name in ("io", "pp", "tl", "pl", "get", "datasets"):
+    for name in ("io", "pp", "tl", "pl"):
         assert hasattr(cs, name)
     assert callable(cs.tl.deseq)
     assert callable(cs.pp.normalise)
@@ -55,7 +55,7 @@ def test_normalization_preserves_counts_and_is_repeatable(rna):
     cs.pp.normalize(rna)
     np.testing.assert_array_equal(rna.layers["counts"].toarray(), expected)
     np.testing.assert_allclose(rna.X.toarray(), normalized)
-    assert cs.get.result(rna, "normalize")["backend"] == "scanpy"
+    assert cs.io.result(rna, "normalize")["backend"] == "scanpy"
 
 
 def test_qc_mask_and_cross_modality_filter(rna):
@@ -174,7 +174,7 @@ def test_persistence_and_get_copy(rna, tmp_path):
     cs.io.write(rna, tmp_path / "rna.h5ad")
     restored = cs.io.read_h5ad(tmp_path / "rna.h5ad")
     assert restored.obs_names.equals(rna.obs_names)
-    copy = cs.get.obs_df(restored)
+    copy = cs.io.obs_df(restored)
     copy["cell_type"] = "changed"
     assert not restored.obs["cell_type"].eq("changed").all()
     with pytest.raises(ValueError, match="h5ad"):
@@ -209,6 +209,6 @@ def test_legacy_qc_ratio_and_inplace_subset(rna, tmp_path):
     fractions = cs.pl.cell_ratio(rna, "sample_id", "cell_type").cellscope_table
     assert np.allclose(fractions.sum(axis=1), 1)
     expected = int(rna.obs["cell_type"].eq("T").sum())
-    cs.tl.subset(rna, {"cell_type": ["T"]}, inplace=True)
+    cs.pp.subset(rna, {"cell_type": ["T"]}, inplace=True)
     assert rna.n_obs == expected
     plt.close("all")

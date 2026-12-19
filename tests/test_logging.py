@@ -20,16 +20,16 @@ import cellscope as cs
 @pytest.fixture(autouse=True)
 def feedback_defaults():
     old = (cs.settings.verbosity, cs.settings.banner, cs.settings.heartbeat_interval, cs.settings.stream)
-    cs.logging.configure(verbosity="info", heartbeat_interval=0, stream=None, log_file=None)
+    cs.io.configure_logging(verbosity="info", heartbeat_interval=0, stream=None, log_file=None)
     yield
-    cs.logging.configure(verbosity=old[0], banner=old[1], heartbeat_interval=old[2], stream=old[3], log_file=None)
+    cs.io.configure_logging(verbosity=old[0], banner=old[1], heartbeat_interval=old[2], stream=old[3], log_file=None)
 
 
 def test_public_feedback_preserves_return_counts_and_signature(capsys):
-    from cellscope.logging import configure
+    from cellscope.io import configure_logging as configure
 
-    assert configure is cs.logging.configure
-    data = cs.datasets.toy_rna(n_cells=30, n_genes=20)
+    assert configure is cs.io.configure_logging
+    data = cs.io.toy_rna(n_cells=30, n_genes=20)
     before = data.X.copy()
     signature = inspect.signature(cs.pp.qc)
     assert signature == inspect.signature(cs.pp.qc.__wrapped__)
@@ -44,7 +44,7 @@ def test_public_feedback_preserves_return_counts_and_signature(capsys):
 
 
 def test_batch_names_and_final_qc_counts_are_visible(capsys):
-    data = cs.datasets.toy_rna(n_cells=40, n_genes=30)
+    data = cs.io.toy_rna(n_cells=40, n_genes=30)
     data.obs["library"] = ["P1Pre"] * 20 + ["P8Post"] * 20
     result = cs.pp.qc(data, batch_key="library", min_genes=1, min_cells=1, filter=True)
     assert result.n_obs > 0
@@ -56,7 +56,7 @@ def test_batch_names_and_final_qc_counts_are_visible(capsys):
 
 
 def test_normalization_reports_actual_counts_fallback(capsys):
-    data = cs.datasets.toy_rna(n_cells=30, n_genes=20)
+    data = cs.io.toy_rna(n_cells=30, n_genes=20)
     assert "counts" in data.layers
     cs.pp.normalize(data)
     assert "layer=counts" not in capsys.readouterr().err
@@ -71,7 +71,7 @@ def test_failure_is_not_success_and_original_exception_is_preserved(capsys):
     def broken(value):
         raise original
 
-    wrapped = cs.logging.instrument_function(broken, "test.broken")
+    wrapped = cs._logging.instrument_function(broken, "test.broken")
     with pytest.raises(ValueError) as caught:
         wrapped(1)
     assert caught.value is original
@@ -92,13 +92,13 @@ def test_heartbeat_is_realtime_and_worker_is_stopped():
             return result
 
     stream = LiveStream()
-    cs.logging.configure(verbosity="debug", stream=stream, heartbeat_interval=0.01)
+    cs.io.configure_logging(verbosity="debug", stream=stream, heartbeat_interval=0.01)
 
     def slow():
         assert emitted.wait(2), "No heartbeat while the function was still running"
         return 42
 
-    assert cs.logging.instrument_function(slow, "test.slow")() == 42
+    assert cs._logging.instrument_function(slow, "test.slow")() == 42
     text = stream.getvalue()
     assert text.index("RUNNING test.slow") < text.index("DONE test.slow")
     assert not any(t.name == "cellscope-feedback" for t in threading.enumerate())
@@ -111,15 +111,46 @@ def test_heartbeat_is_realtime_and_worker_is_stopped():
         raise RuntimeError("failed while running")
 
     with pytest.raises(RuntimeError):
-        cs.logging.instrument_function(slow_failure, "test.slow_failure")()
+        cs._logging.instrument_function(slow_failure, "test.slow_failure")()
     text = stream.getvalue()
     assert text.rindex("RUNNING test.slow_failure") < text.index("FAIL test.slow_failure")
     assert "DONE test.slow_failure" not in text
     assert not any(t.name == "cellscope-feedback" for t in threading.enumerate())
 
 
+def test_embedded_r_console_is_live(tmp_path):
+    try:
+        cs.io.require_packages(["Matrix"])
+    except ImportError as error:
+        pytest.skip(str(error))
+    release = tmp_path / "release"
+
+    class LiveStream(io.StringIO):
+        def write(self, text):
+            if "native R phase" in text:
+                release.touch()
+            return super().write(text)
+
+    stream = LiveStream()
+    cs.io.configure_logging(stream=stream, heartbeat_interval=0.01)
+    result = cs._r._call(
+        """function(path) {
+            message("native R phase")
+            Sys.sleep(0.1)
+            stopifnot(file.exists(path))
+            cat("finished")
+            42
+        }""",
+        path=str(release), log_file=tmp_path / "console.log", timeout=5,
+    )
+    assert result[0] == 42
+    assert "finished" in (tmp_path / "console.log").read_text()
+    assert "RUNNING rpy2" in stream.getvalue()
+    assert stream.getvalue().index("R | native R phase") < stream.getvalue().index("R | finished")
+
+
 def test_quiet_does_not_change_computation(capsys):
-    data = cs.datasets.toy_rna(n_cells=30, n_genes=20)
+    data = cs.io.toy_rna(n_cells=30, n_genes=20)
     cs.settings.verbosity = "quiet"
     cs.pp.qc(data)
     output = capsys.readouterr()
@@ -144,9 +175,9 @@ def test_reconfigure_and_reload_do_not_duplicate_log_handlers(tmp_path, capsys):
     path = tmp_path / "analysis.log"
     root_level = logging.getLogger().level
     for _ in range(2):
-        cs.logging.configure(log_file=path)
+        cs.io.configure_logging(log_file=path)
     importlib.reload(cs)
-    cs.logging.info("unique-feedback-event")
+    cs._logging.info("unique-feedback-event")
     assert path.read_text().count("unique-feedback-event") == 1
     assert capsys.readouterr().err.count("unique-feedback-event") == 1
     assert logging.getLogger().level == root_level
@@ -161,7 +192,7 @@ def test_backend_relay_details_are_debug_only_and_native_logs_unchanged(capsys):
     native.addHandler(handler)
     before = list(native.handlers)
     try:
-        with cs.logging.relay_backend(native, "CellBender", epochs=12):
+        with cs._logging.relay_backend(native, "CellBender", epochs=12):
             for epoch in [1, 2, 10, 12]:
                 native.info("[epoch %03d] training loss", epoch)
             native.warning("backend warning")
@@ -170,7 +201,7 @@ def test_backend_relay_details_are_debug_only_and_native_logs_unchanged(capsys):
         output = capsys.readouterr().err
         assert "epoch" not in output
         cs.settings.verbosity = "debug"
-        with cs.logging.relay_backend(native, "CellBender", epochs=12):
+        with cs._logging.relay_backend(native, "CellBender", epochs=12):
             native.info("[epoch 002] training loss")
         assert "epoch 002" in capsys.readouterr().err
         assert "backend warning" in output
@@ -184,11 +215,11 @@ def test_feedback_does_not_misinterpret_dataframe_columns_as_anndata():
     def identity(data):
         return data
 
-    assert cs.logging.instrument_function(identity, "test.frame")(frame) is frame
+    assert cs._logging.instrument_function(identity, "test.frame")(frame) is frame
 
 
 def test_batch_failure_has_no_false_completion(capsys):
-    with pytest.raises(RuntimeError), cs.logging.operation("outer"), cs.logging.batch("Model", "P8Post", 2, 4):
+    with pytest.raises(RuntimeError), cs._logging.operation("outer"), cs._logging.batch("Model", "P8Post", 2, 4):
         raise RuntimeError("training failed")
     output = capsys.readouterr().err
     assert "FAIL Model [2/4] P8Post" in output
@@ -207,13 +238,13 @@ def test_settings_validate_levels_and_intervals():
 @pytest.mark.parametrize("level", ["info", "debug", "warning", "quiet"])
 def test_verbosity_contract_for_nested_steps_and_batches(level, capsys):
     cs.settings.verbosity = level
-    with cs.logging.operation("outer", "40 cells | layer=X | epochs=150"):
-        with cs.logging.operation("nested", "internal parameters"):
-            cs.logging.progress("checking SHA256")
-        with cs.logging.batch("CellBender", "P1Pre", 1, 4, cells=40):
-            cs.logging.info("singlets=38 | doublets=2")
-        cs.logging.warning("test warning")
-        cs.logging.error("test error")
+    with cs._logging.operation("outer", "40 cells | layer=X | epochs=150"):
+        with cs._logging.operation("nested", "internal parameters"):
+            cs._logging.progress("checking SHA256")
+        with cs._logging.batch("CellBender", "P1Pre", 1, 4, cells=40):
+            cs._logging.info("singlets=38 | doublets=2")
+        cs._logging.warning("test warning")
+        cs._logging.error("test error")
     output = capsys.readouterr().err
     if level == "quiet":
         assert output == ""
@@ -231,18 +262,18 @@ def test_verbosity_contract_for_nested_steps_and_batches(level, capsys):
 
 def test_info_does_not_start_periodic_output_thread():
     cs.settings.heartbeat_interval = 0.001
-    with cs.logging.operation("quietly working"):
+    with cs._logging.operation("quietly working"):
         assert not any(t.name == "cellscope-feedback" for t in threading.enumerate())
 
 
 @pytest.mark.parametrize("level", ["warning", "quiet"])
 def test_noninformational_modes_hide_banner(level, capsys):
     cs.settings.verbosity = level
-    cs.logging.show_banner("test", force=True)
+    cs._logging.show_banner("test", force=True)
     assert capsys.readouterr().err == ""
 
 
 def test_backend_verbose_defaults_follow_debug():
     for level in ["info", "warning", "quiet", "debug"]:
         cs.settings.verbosity = level
-        assert cs.logging.verbose_enabled() == (level == "debug")
+        assert cs._logging.verbose_enabled() == (level == "debug")

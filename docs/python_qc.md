@@ -1,4 +1,4 @@
-# Python 原生环境 RNA 校正和双细胞检测
+# Python CellBender 环境 RNA 校正
 
 当前推荐使用合并 AnnData 的批处理接口：`pp.cellbender(adata, batch_key=..., raw_files=...)`、`pp.qc(adata, batch_key=..., filter=True)`、`pp.scDblFinder(adata, batch_key=...)` 和 `pp.filter_qc(...)`，默认以 X 为工作矩阵。详见 [一个合并 AnnData 的接口](adata_preprocessing.md)。以下文件级调用方式仍保持兼容。
 
@@ -6,18 +6,12 @@
 
 - `cs.pp.cellbender(raw_file, output_file, ...)`：直接在当前进程调用 CellBender 0.4.0 的 Python 推断函数，返回 H5 路径。
 - `cs.io.read_cellbender(output_file, raw_file=..., library_id=..., ...)`：读取官方输出，按 barcode 与稳定 gene ID 对齐原始计数。
-- `cs.pp.scdblfinder_py(data, batch_key="library_id", ...)`：直接调用 scDblFinderPy，在不同捕获文库内分别运行。
-- `cs.pp.scdblfinder(data, backend="python", ...)`：同一 Python 后端的统一入口。原有默认 `backend="r"` 保持兼容。
 
-上述 Python 分支不调用 Rscript、shell 或其他分析脚本。CellBender 使用官方参数解析器获取默认配置，再直接调用推断函数；这不启动 CLI 进程。它的 notebook/HTML 报告回调被临时关闭，模型、后验、计数估计、PDF、metrics 和 checkpoint 逻辑保持官方实现。适配器同时屏蔽上游无条件输出的 HTML 报告成功消息，避免日志误报，并在 `.cellscope.json` 中记录 `upstream_notebook_report=false`。
+CellBender 使用官方参数解析器获取默认配置，再直接调用推断函数；这不启动 CLI 进程。它的 notebook/HTML 报告回调被临时关闭，模型、后验、计数估计、PDF、metrics 和 checkpoint 逻辑保持官方实现。适配器同时屏蔽上游无条件输出的 HTML 报告成功消息，避免日志误报，并在 `.cellscope.json` 中记录 `upstream_notebook_report=false`。
 
 ## 安装与复现边界
 
-CellBender 后端固定为 `0.4.0`。scDblFinderPy 官方仓库为 `ETHZ-INS/scDblFinderPy`，本次固定提交 `9f09ca0c4b491b517902130c7d42fb96427f970e`，版本 `0.1.0`，不是其他同名/相似名称的 Python 移植。
-
-可选安装组为 `cellscope[cellbender]` 和 `cellscope[doublets-python]`。scDblFinderPy 要求 Python >=3.12，官方依赖版本固定得较严格。标准安装额外组会遵循这些约束。
-
-本次在既有 micromamba `sc` 环境中保留 numpy/Scanpy 等核心版本，使用 `--no-deps` 安装未修改的 scDblFinderPy，并安装 CPU XGBoost 3.2.0。此环境与官方依赖锁定环境不同，已进行本地兼容性和直接调用对照，但不声称结果与官方锁定环境或 R scDblFinder 逐数值相同。分析项目中记录安装前后环境、源码哈希、安装日志及测试。
+安装 `cellscope[cellbender]` 可使用 CellBender 0.4.0。双细胞检测使用 [Bioconductor scDblFinder](adata_preprocessing.md#scdblfinder)。
 
 ## 数据流
 
@@ -27,7 +21,7 @@ CellBender 后端固定为 `0.4.0`。scDblFinderPy 官方仓库为 `ETHZ-INS/scD
 4. 与同文库 TCR 连接，选择至少一条 productive TRA/TRB 且 CDR3 NT 有效的细胞。
 5. 合并所选 RNA，重新进行标准化、HVG、PCA、聚类和注释。
 
-双细胞预测不能先将 B/髓系等全部去掉，否则异型双细胞参照会减少。scDblFinderPy 本身尚无多样本分组功能，适配器循环文库，禁止把多文库静默混在一次预测中。所有输入矩阵保持原样，只添加分数/标签；细胞删除必须由调用者明确执行。
+双细胞预测不能先将 B/髓系等全部去掉，否则异型双细胞参照会减少。scDblFinder 使用 `batch_key` 区分捕获文库。所有输入矩阵保持原样，只添加分数/标签；细胞删除必须由调用者明确执行。
 
 ## counts 的含义
 
@@ -59,10 +53,9 @@ rna = cs.io.read_cellbender(
 )
 cs.pp.qc(rna, layer="counts", min_genes=200, max_pct_mito=20)
 rna = cs.pp.filter_cells(rna)
-cs.pp.scdblfinder(rna, backend="python", layer="counts", batch_key="library_id")
-rna = rna[rna.obs["scDblFinder_class"].eq("singlet")].copy()
+rna = cs.pp.scDblFinder(rna, layer="counts", batch_key="library_id", remove_doublets=True)
 ```
 
 expected_cells、total_droplets、QC 阈值均须根据数据检查，不是原论文给定的通用常数。正式去污染需要完整训练及模型诊断；两个 epoch 的接口测试不能用于生物学结论。本次新增步骤是用户选择的分析扩展，不冒称 Rojas2023 原文已经采用。
 
-参考：[CellBender 官方代码](https://github.com/broadinstitute/CellBender)、[CellBender 使用说明](https://cellbender.readthedocs.io/en/latest/usage/index.html)、[scDblFinderPy 官方代码](https://github.com/ETHZ-INS/scDblFinderPy)。
+参考：[CellBender 官方代码](https://github.com/broadinstitute/CellBender)、[CellBender 使用说明](https://cellbender.readthedocs.io/en/latest/usage/index.html)。

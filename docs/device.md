@@ -5,7 +5,7 @@ import cellscope as cs
 
 cs.settings.device = "auto"  # 默认：按操作检查 GPU 和所需依赖，不能使用时提示并回退 CPU
 cs.settings.verbosity = "info"
-print(cs.device_info())
+print(cs.io.device_info())
 ```
 
 `cs.settings.device = "cpu"` 禁用下表接口的 GPU 路径。
@@ -44,14 +44,12 @@ fit = cs.tl.harmony(adata, batch_key="sample_id", device="gpu", flavor="harmony1
 | tl.markers | RAPIDS rank_genes_groups | Scanpy |
 | tl.score_genes | RAPIDS score_genes | Scanpy |
 | tl.workflow | 逐步骤选择上述后端 | Scanpy |
-| pp.scDblFinder / pp.scdblfinder_py | scDblFinderPy + RAPIDS + CUDA XGBoost | scDblFinderPy + Scanpy |
-| pp.scdblfinder(backend="python") | 同上 | 同上 |
 | pp.cellbender / pp.cellbender_file | PyTorch CUDA | PyTorch CPU |
 
-RAPIDS、scDblFinderPy、PyTorch 分别检测。PyTorch 能使用 GPU，不代表
-CuPy、cuGraph 或 XGBoost 也能使用。检测包含一次小规模 CUDA 运算，
+RAPIDS 和 PyTorch 分别检测。PyTorch 能使用 GPU，不代表
+CuPy 或 cuGraph 也能使用。检测包含一次小规模 CUDA 运算，
 并检查相关库是否可导入；不保证后续任意规模数据都不会发生显存不足。
-结果在进程中缓存，修复依赖或环境后可调用 `cs.device_info(refresh=True)` 重新检测。
+结果在进程中缓存，修复依赖或环境后可调用 `cs.io.device_info(refresh=True)` 重新检测。
 
 GPU 接口使用临时副本，只搬运所选 assay，避免将所有 counts/raw_counts layer
 一起占用显存。PCA、HVG、近邻、分群等步骤不改变原始 X 或计数 layer；
@@ -76,9 +74,10 @@ GPU 与 CPU 实现不保证数值、近邻、UMAP 坐标、Leiden 标签或 mark
 切换后端后应重新计算依赖它的后续步骤，不应将新旧图与标签混用。
 每步后端见 `adata.uns["cellscope"]["devices"]`，普通日志也会显示。
 
-自动回退仅针对预先检测到的设备/依赖不可用、或明确不支持的参数。
-运行中的算法错误、显存不足及 CUDA 内核错误会保留异常，不会吞掉后重跑 CPU。
-GPU 临时结果在操作成功前不写回原对象。
+自动回退发生在检测到设备或依赖不可用、参数不受支持时。
+运行时错误会继续抛出。GPU 临时结果在操作成功前不写回原对象。
+
+`pp.scDblFinder` 和 `pp.scdblfinder` 通过 rpy2 调用 Bioconductor scDblFinder，使用 CPU。
 
 ## 其余功能
 
