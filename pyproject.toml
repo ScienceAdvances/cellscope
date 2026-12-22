@@ -1,9 +1,11 @@
 [project]
 name = "cellscope"
-version = "1.3.0"
+version = "1.3.1"
 description = "Single-cell transcriptome analysis toolkit"
 authors = [{ name = "生信探索 BioQuest", email = "yehior@qq.com" }]
 readme = "README.md"
+license = "CC-BY-NC-SA-4.0"
+license-files = ["LICENSE"]
 requires-python = ">=3.10"
 dependencies=[
 "numpy>=1.24",

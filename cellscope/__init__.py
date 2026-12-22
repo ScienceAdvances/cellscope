@@ -1,6 +1,6 @@
 """Single-cell expression and cell-state analysis on native scverse objects."""
 
-__version__ = "1.3.0"
+__version__ = "1.3.1"
 
 from . import _logging, io, pl, pp, tl
 from ._logging import settings as settings
