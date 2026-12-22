@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import pandas as pd
 
-from .. import _r as r
 from .._core import _labels, dependency, modality, record
 
 
@@ -55,9 +54,12 @@ def nichenet(
 ):
     """Predict NicheNet ligand activities with an explicit named gene-by-ligand prior.
 
-    The caller derives the receiver gene set from sample-level differential
-    expression and selects expressed sender ligands/receiver receptors.
+    Uses the Python nichenetpy implementation. The caller derives the receiver gene
+    set from sample-level differential expression and selects expressed sender
+    ligands/receiver receptors.
     """
+    if backend != "python":
+        raise ValueError("nichenet uses the Python nichenetpy implementation; use backend='python'")
     if not isinstance(ligand_target_matrix, pd.DataFrame):
         raise TypeError("ligand_target_matrix must be a genes-by-ligands DataFrame")
     geneset, background, ligands = list(geneset), list(background), list(potential_ligands)
@@ -67,31 +69,15 @@ def nichenet(
         raise ValueError("All potential ligands must occur in the ligand-target prior")
     if not set(background).issubset(ligand_target_matrix.index):
         raise ValueError("All background genes must occur in the ligand-target prior")
-    if backend == "python":
-        if kwargs:
-            raise ValueError("nichenetpy does not accept additional activity options")
-        module = dependency("nichenetpy.prediction", "communication")
-        predictor = module.LigandActivityPredictor(
-            ligand_target_matrix.to_numpy(),
-            list(ligand_target_matrix.index),
-            list(ligand_target_matrix.columns),
-        )
-        activities = predictor.predict_ligand_activities(geneset, background, ligands)
-        return (
-            pd.DataFrame.from_dict(activities, orient="index").rename_axis("ligand").reset_index()
-        )
-    if backend != "r":
-        raise ValueError("backend must be 'python' or 'r'")
-    return r._call(
-        """function(genes, background, ligands, prior, options) {
-        as.data.frame(do.call(nichenetr::predict_ligand_activities,
-            c(list(geneset=genes, background_expressed_genes=background,
-                   ligand_target_matrix=as.matrix(prior), potential_ligands=ligands), options)))
-    }""",
-        packages=["nichenetr"],
-        genes=geneset,
-        background=background,
-        ligands=ligands,
-        prior=ligand_target_matrix,
-        options=kwargs,
+    if kwargs:
+        raise ValueError("nichenetpy does not accept additional activity options")
+    module = dependency("nichenetpy.prediction", "communication")
+    predictor = module.LigandActivityPredictor(
+        ligand_target_matrix.to_numpy(),
+        list(ligand_target_matrix.index),
+        list(ligand_target_matrix.columns),
+    )
+    activities = predictor.predict_ligand_activities(geneset, background, ligands)
+    return (
+        pd.DataFrame.from_dict(activities, orient="index").rename_axis("ligand").reset_index()
     )

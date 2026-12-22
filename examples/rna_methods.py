@@ -1,4 +1,4 @@
-"""Download-free RNA example; optional isolated R scran/scry/Slingshot/tradeSeq."""
+"""Download-free RNA example; optional isolated R scran/scry."""
 
 import argparse
 
@@ -19,9 +19,6 @@ def main(with_r=False):
     if with_r:
         cs.pp.scran(data, cluster_key="cell_type")
         cs.pp.deviance_features(data, n_top_genes=30)
-        cs.tl.slingshot(data, cluster_key="cell_type", start_cluster="T", backend="r")
-        tests, fit = cs.tl.tradeseq(data, n_knots=3)
-        print(f"tradeSeq: {len(tests)} gene tests; {fit}")
     return data
 
 

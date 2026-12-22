@@ -56,7 +56,6 @@ restored = cs.io.from_sce(sce)
 | --- | --- |
 | 00_build_objects.R | 建立 SCE，可选 Seurat |
 | 01_cellchat.R | 每个条件独立计算，保存输入、预处理和最终对象、通讯表和气泡图；类型覆盖相同时生成总量比较图 |
-| 02_nichenet.R | 显式设置发送/接收细胞、表达阈值和本地先验，保存有效目标/背景基因和配体活性 |
 | 03_monocle3.R | 设置真实根细胞 ID，保存降维、图和定向结果、拟时序表及单图 |
 | 04_monocle2.R | 先输出未定根轨迹，检查 State，再设 root_state 从中间对象继续 |
 | 05_copykat.R | 每个捕获文库独立分析，设置参考正常细胞，保存原始结果及逐细胞预测 |
@@ -65,8 +64,6 @@ restored = cs.io.from_sce(sce)
 R 模板不安装软件，不自动下载数据库。图形支持的地方分别保存 PDF/PNG。各输出目录保存 sessionInfo，重跑前核对输入和参数。中间 RDS 可以在 R 中 readRDS 后从下一段继续；脚本没有自动判断缓存是否有效。
 
 CellChat 的 logcounts 来自明确的 RNA 表达。条件间缺失的细胞类型会记录在 cell_type_sizes.csv 与 shared_cell_types.txt，比较前明确筛选共同类型。CellChat 分数和网络总量比较本身不构成患者级统计检验。
-
-NicheNet 的目标基因来自接收细胞的样本级差异分析，表达背景仅取接收细胞，候选配体同时检查发送细胞表达和接收细胞受体。模板通过显式参数选择细胞类型，条件特异分析先在 Python 中筛选目标条件后导出独立包。数据库物种和基因符号必须匹配。
 
 Monocle3 可选择沿用已有 UMAP，但仍由 Monocle 聚类、分区及学习轨迹图。无可达根的分区可能得到 Inf 拟时序，保留该结果供检查。Monocle2 使用独立的 ordering genes 文件，不默认把所有 marker 都用于排序。
 
@@ -102,4 +99,4 @@ examples/rna_analysis_steps.py 展示质控到 R 交接，examples/rna_downstrea
 
 自动测试覆盖稀疏计数、标准化数值、分类和缺失元数据、已有降维、真实 SCE/Seurat RDS 转换、逐细胞结果的 ID 对齐，以及仓库与安装包模板的一致性。各 R 脚本通过 R 语法解析。
 
-复杂分析模板仍需在目标数据上验证。当前验证不等同于完整运行 CellChat、NicheNet、Monocle、CopyKAT 或 R inferCNV，也不证明各方法之间结果等价。infercnvpy 与 R inferCNV 为不同实现，尤其 R 的可选 HMM 不在 infercnvpy 的 infercnv 路径中。
+复杂分析模板仍需在目标数据上验证。当前验证不等同于完整运行 CellChat、Monocle、CopyKAT 或 R inferCNV，也不证明各方法之间结果等价。infercnvpy 与 R inferCNV 为不同实现，尤其 R 的可选 HMM 不在 infercnvpy 的 infercnv 路径中。

@@ -27,14 +27,14 @@ composition = cs.tl.cell_composition(adata, groupby="cell_type")
 
 Install `cellscope[clustering]` for Leiden, `cellscope[functional]` for
 decoupler scores, `cellscope[differential]` for sample-level count inference,
-`cellscope[enrichment]` for mRNA-backed ORA, GSEA, gene-set scoring and
+`cellscope[enrichment]` for bulkscope-backed ORA, GSEA, gene-set scoring and
 activity consensus, and `cellscope[integration]` for optional scvi-tools models.
-`functional` and `enrichment` install the sibling `mRNA` package, which
-requires Python 3.12 or newer.
+`functional` and `enrichment` install the sibling `bulkscope` package, which
+requires Python 3.10 or newer.
 
 ## Enrichment and activity
 
-Enrichment and combined decoupler activity are provided by the sibling `mRNA`
+Enrichment and combined decoupler activity are provided by the sibling `bulkscope`
 package instead of a second implementation. `cs.tl.ora`, `cs.tl.gsea`, and
 `cs.tl.score_gene_sets` operate on a cellscope result table stored in
 `uns["cellscope"][key]`, select one contrast, and write result tables and
@@ -62,7 +62,7 @@ cs.pl.gsea_ridge(pdata, key="gsea")
 
 `cs.tl.gsea` stores running-score profiles beside the table for
 `cs.pl.gsea` (one term) and `cs.pl.gsea_ridge`. `cs.tl.activity_de` tests
-activity features between groups using mRNA's pairwise Wilcoxon/t-test
+activity features between groups using bulkscope's pairwise Wilcoxon/t-test
 contract. `cs.tl.network` and `cs.tl.consensus_activity` expose decoupler
 resources and multi-method consensus on normalized expression; results are
 stored in `obsm` with provenance in `uns["cellscope"]`. Cell-level marker
@@ -152,3 +152,11 @@ Single-cell CNV analysis and saved outputs are described in the [CopyKAT and inf
 All plotting functions share optional filename/outdir/formats/dpi export and native plot returns: [plot output guide](docs/plotting_output.md).
 
 See [Python and independent R workflows](docs/python_r_workflows.md) for sparse exports, SCE/Seurat RDS, standalone R scripts and result import.
+
+## Sample-level exchange
+
+With decoupler and bulkscope installed, run
+`pb = cs.tl.pseudobulk(data, metadata_cols=["donor_id", "condition"])`, then
+`t = cs.io.to_bulkscope(pb, group="T", assay_id="T", feature_id_type="symbol")`.
+Select one observed cell type per view. The output records aggregation settings
+and count provenance in `t.uns["bulkscope"]`. Match to bulk profiles by sample ID.

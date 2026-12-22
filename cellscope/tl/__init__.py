@@ -30,7 +30,7 @@ from ._phenotrack import PhenoTrackResult, phenotrack, phenotrack_aggregate
 from ._pseudobulk import pseudobulk
 from ._regulatory import grn, regulon_activity, scenic_regulons
 from ._scoring import activity, aucell, score_genes
-from ._trajectory import palantir, slingshot, tradeseq, trajectory, velocity
+from ._trajectory import palantir, trajectory, velocity
 
 __all__ = [
     "PhenoTrackResult",
@@ -80,8 +80,6 @@ __all__ = [
     "score_gene_sets",
     "score_genes",
     "scvi",
-    "slingshot",
-    "tradeseq",
     "trajectory",
     "tsne",
     "umap",

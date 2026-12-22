@@ -104,12 +104,12 @@ import cellscope as cs
 | `tl.score_genes(data, gene_sets)` | 调用 Scanpy，基因集评分写入 obs |
 | `tl.aucell(data, gene_list=..., network=...)` | 调用 decoupler 2.x AUCell，结果保存在 `obsm["score_aucell"]` |
 | `tl.activity(data, network, method="ulm")` | 使用显式提供的通路/转录因子网络，生成原生 decoupler 评分 |
-| `tl.ora(data, gene_sets=..., key=..., group=..., ...)` | 通过 mRNA 对单个统一 DE 对比做 ORA；结果表和来源信息写入 `uns` |
-| `tl.gsea(data, gene_sets=..., key=..., ...)` | 通过 mRNA 做预排序 GSEA；结果表、运行曲线和来源信息写入 `uns` |
-| `tl.score_gene_sets(data, gene_sets, method="ssgsea")` | 通过 mRNA 对每个细胞做 ssGSEA/GSVA，写入 `obsm` |
-| `tl.network(name, ...)` | 通过 mRNA 获取 decoupler 网络资源，含版本与哈希 |
-| `tl.consensus_activity(data, network, methods=...)` | 通过 mRNA 运行 decoupler 多方法共识评分，写入 `obsm` |
-| `tl.activity_de(data, groupby=..., activity_key=...)` | 按 mRNA 共享检验约定对每个活性特征做组间两两检验 |
+| `tl.ora(data, gene_sets=..., key=..., group=..., ...)` | 通过 bulkscope 对单个统一 DE 对比做 ORA；结果表和来源信息写入 `uns` |
+| `tl.gsea(data, gene_sets=..., key=..., ...)` | 通过 bulkscope 做预排序 GSEA；结果表、运行曲线和来源信息写入 `uns` |
+| `tl.score_gene_sets(data, gene_sets, method="ssgsea")` | 通过 bulkscope 对每个细胞做 ssGSEA/GSVA，写入 `obsm` |
+| `tl.network(name, ...)` | 通过 bulkscope 获取 decoupler 网络资源，含版本与哈希 |
+| `tl.consensus_activity(data, network, methods=...)` | 通过 bulkscope 运行 decoupler 多方法共识评分，写入 `obsm` |
+| `tl.activity_de(data, groupby=..., activity_key=...)` | 按 bulkscope 共享检验约定对每个活性特征做组间两两检验 |
 | `tl.scvi(data, layer="counts", batch_key=...)` | 返回 SCVI 模型，将潜在表示写入 obsm |
 | `tl.scanvi(data, labels_key=..., unlabeled_category=...)` | 返回 SCANVI 模型，生成预测、概率和潜在表示 |
 | `tl.reference_mapping(data, reference_model, ...)` | 通过 scvi-tools 适配查询数据，返回原生模型 |
@@ -127,7 +127,7 @@ import cellscope as cs
 
 新绘图接口返回原生坐标轴或绘图对象，不隐式保存文件。调用者可以传入坐标轴，并显式保存图像。
 
-富集与活性绘图接口 `pl.enrichment`、`pl.gsea_dotplot`、`pl.gsea`、`pl.gsea_ridge` 和 `pl.activity_heatmap` 委托给 mRNA 的主题化 Matplotlib 实现，并沿用相同的 `filename`/`outdir`/`formats`/`dpi` 显式导出约定。
+富集与活性绘图接口 `pl.enrichment`、`pl.gsea_dotplot`、`pl.gsea`、`pl.gsea_ridge` 和 `pl.activity_heatmap` 委托给 bulkscope 的主题化 Matplotlib 实现，并沿用相同的 `filename`/`outdir`/`formats`/`dpi` 显式导出约定。
 
 `io.obs_df`、`io.markers_df` 和 `io.result` 返回提取结果的副本。`io.toy_rna()` 生成可复现的原始计数示例。
 
@@ -193,8 +193,8 @@ import cellscope as cs
 | 可选依赖组 | 用途 |
 | --- | --- |
 | `clustering` | Leiden 聚类 |
-| `functional` | decoupler 功能评分（同时包含 mRNA） |
-| `enrichment` | 通过 mRNA 提供 ORA、GSEA、基因集评分与活性共识（需要 Python >=3.12） |
+| `functional` | decoupler 功能评分（同时包含 bulkscope） |
+| `enrichment` | 通过 bulkscope 提供 ORA、GSEA、基因集评分与活性共识（需要 Python >=3.10） |
 | `differential` | pseudobulk 与 PyDESeq2 差异表达 |
 | `limma` | John Mulvey 的 pylimma、voom 与 edgePython TMM |
 | `edger` | edgePython QL/LRT 与表达过滤 |

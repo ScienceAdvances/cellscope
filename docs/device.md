@@ -77,7 +77,7 @@ GPU 与 CPU 实现不保证数值、近邻、UMAP 坐标、Leiden 标签或 mark
 自动回退发生在检测到设备或依赖不可用、参数不受支持时。
 运行时错误会继续抛出。GPU 临时结果在操作成功前不写回原对象。
 
-`pp.scDblFinder` 和 `pp.scdblfinder` 通过 rpy2 调用 Bioconductor scDblFinder，使用 CPU。
+`pp.scDblFinder` 通过 rpy2 调用 Bioconductor scDblFinder，使用 CPU。
 
 ## 其余功能
 

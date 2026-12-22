@@ -1,11 +1,11 @@
 # Enrichment, gene-set scoring, and activity
 
 cellscope delegates enrichment and combined decoupler activity to the sibling
-[`mRNA` package](../mRNA) through `mRNA.enrich` and `mRNA.tl`. Install the
-matching extra; mRNA requires Python 3.12 or newer:
+`bulkscope` package through `bulkscope.tl` (`ora`, `gsea`, `score_gene_sets`, dispatched by input type). Install the
+matching extra; bulkscope requires Python 3.10 or newer:
 
 ```bash
-pip install -e '.[enrichment]'   # mRNA[enrichment,activity]
+pip install -e '.[enrichment]'   # bulkscope[enrichment,activity]
 ```
 
 ## Inputs and contrast selection
@@ -24,7 +24,7 @@ the function raises an error instead of pooling them. For marker tables,
 
 `gene_id_col` maps `gene` values (normally `var_names`) through an annotation
 column in `adata.var` before matching gene sets. Unmapped genes are dropped and
-recorded in the provenance via `mr.enrich`.
+recorded in the provenance via `bulkscope.tl`.
 
 ## Over-representation analysis
 
@@ -45,15 +45,15 @@ table = cs.tl.ora(
 ```
 
 Genes with a finite adjusted p-value form the tested background. Up and down
-genes use the same thresholds as mRNA: adjusted p-value below `alpha` and
+genes use the same thresholds as bulkscope: adjusted p-value below `alpha` and
 log2 fold change above `lfc_threshold` or below its negative. Gene sets can be
 an Enrichr library name, a GMT path, or a `{term: [genes]}` dictionary; local
 resources require an explicit `resource_version`. Library retrieval happens
-through `mr.enrich.ora` (GSEApy), and the resolved resource version, content
+through `bulkscope.tl.ora` (GSEApy), and the resolved resource version, content
 hash, background size, selected genes, and contrast are stored in
 `uns["cellscope"][key_added]["params"]` together with a copy of the table.
 
-The result follows the mRNA schema: `Term`, `Overlap`, `P-value`,
+The result follows the bulkscope schema: `Term`, `Overlap`, `P-value`,
 `Adjusted P-value`, `Odds Ratio`, `Combined Score`, `Genes`, `Count`, `SetSize`,
 `GeneRatio`, and `BgRatio`. `unit` is recorded in the provenance: `cell`
 marker p-values are exploratory, whereas `sample` pseudobulk DE supports
@@ -106,7 +106,7 @@ scores = cs.tl.consensus_activity(
     adata,
     net,
     methods=("ulm", "mlm", "viper", "aucell"),
-    resource_version=net.attrs["mRNA"]["resource_version"],
+    resource_version=net.attrs["bulkscope"]["resource_version"],
 )
 table = cs.tl.activity_de(
     adata,
@@ -120,7 +120,7 @@ provenance. `consensus_activity` runs normalized expression (`X` or a
 normalized `layer`) through at least two decoupler methods and stores scores
 and adjusted p-values in `obsm`, with parameters recorded in `uns`. The
 existing `cs.tl.activity` method list also accepts `zscore`.
-`activity_de` tests each activity feature between groups with the mRNA pairwise
+`activity_de` tests each activity feature between groups with the bulkscope pairwise
 contract (two-sided Wilcoxon by default, all pairs unless `comparisons` is
 given, optional `paired=True` and multiple-testing correction).
 
@@ -138,6 +138,6 @@ package's explicit export convention (`filename`, `outdir`, `formats`, `dpi`,
 | `cs.pl.gsea_ridge(adata, key="gsea")` | GSEA profiles | Running-score density ridges for top terms |
 | `cs.pl.activity_heatmap(adata, key=...)` | `obsm` score matrix | Sample or group-mean heat map with optional z-scoring |
 
-Styling (palette, fonts, grid, up/down colours) uses the mRNA theme. Set it
+Styling (palette, fonts, grid, up/down colours) uses the bulkscope theme. Set it
 with `mr.pl.set_theme(...)` or temporarily with `with mr.pl.use_theme(...):`
 when custom colours are needed.

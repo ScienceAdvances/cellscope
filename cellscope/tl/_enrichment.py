@@ -1,8 +1,8 @@
-"""mRNA-backed enrichment, gene-set scoring and activity bridges.
+"""bulkscope-backed enrichment, gene-set scoring and activity bridges.
 
 cellscope keeps ownership of its canonical DE tables and storage layout. These
 adapters select a single contrast, map gene identifiers, delegate the numerical
-work to ``mRNA`` (``mr.enrich`` and ``mr.tl``), and record provenance plus the
+work to ``bulkscope`` (``mr.tl``), and record provenance plus the
 result table under ``uns['cellscope'][key_added]``.
 """
 
@@ -21,7 +21,7 @@ _DE_COLUMNS = ("gene", "log2FoldChange", "pvalue", "padj")
 
 
 def _mr(extra="enrichment"):
-    return dependency("mRNA", extra)
+    return dependency("bulkscope", extra)
 
 
 def _result_table(adata, key):
@@ -102,7 +102,7 @@ def ora(
     Selects a single contrast from ``uns['cellscope'][key]['table']`` using
     ``group``, ``comparison`` and ``reference``, treats genes with a finite
     adjusted p-value as the tested background, and labels up/down genes with
-    the same thresholds as mRNA. Gene sets are resolved by ``mr.enrich.ora``.
+    the same thresholds as bulkscope. Gene sets are resolved by ``bulkscope.tl.ora``.
     The result is stored in ``uns['cellscope'][key_added]`` with a copy of the
     table and the resolved resource provenance. ``unit='cell'`` tables are
     exploratory marker statistics; confirm condition effects with pseudobulk DE.
@@ -136,7 +136,7 @@ def ora(
         genes = sorted(set(up) | set(down))
     else:
         genes = sorted(set(up if direction == "up" else down))
-    table = mr.enrich.ora(
+    table = mr.tl.ora(
         genes,
         universe=universe,
         gene_sets=gene_sets,
@@ -146,7 +146,7 @@ def ora(
         max_size=max_size,
     )
     params = {
-        **dict(getattr(table, "attrs", {}).get("mRNA", {}) or {}),
+        **dict(getattr(table, "attrs", {}).get("bulkscope", {}) or {}),
         "source_key": key,
         "contrast": contrast,
         "direction": direction,
@@ -159,9 +159,9 @@ def ora(
         "n_down": int(down.size),
         "n_selected_genes": len(genes),
     }
-    record(adata, key_added, params, backend="mRNA")
+    record(adata, key_added, params, backend="bulkscope")
     adata.uns["cellscope"][key_added]["table"] = table.copy()
-    table.attrs["mRNA"] = dict(params)
+    table.attrs["bulkscope"] = dict(params)
     return table
 
 
@@ -212,7 +212,7 @@ def gsea(
         index=selected["_mapped"].to_numpy(),
         name=str(score),
     )
-    table, profiles = mr.enrich.gsea(
+    table, profiles = mr.tl.gsea(
         rank,
         gene_sets=gene_sets,
         resource_version=resource_version,
@@ -225,7 +225,7 @@ def gsea(
         return_profiles=True,
     )
     params = {
-        **dict(getattr(table, "attrs", {}).get("mRNA", {}) or {}),
+        **dict(getattr(table, "attrs", {}).get("bulkscope", {}) or {}),
         "source_key": key,
         "contrast": contrast,
         "score": score,
@@ -233,10 +233,10 @@ def gsea(
         "unit": _unit(selected),
         "n_ranked": len(rank),
     }
-    record(adata, key_added, params, backend="mRNA")
+    record(adata, key_added, params, backend="bulkscope")
     adata.uns["cellscope"][key_added]["table"] = table.copy()
     adata.uns["cellscope"][key_added]["profiles"] = profiles
-    table.attrs["mRNA"] = dict(params)
+    table.attrs["bulkscope"] = dict(params)
     if return_profiles:
         return table, profiles
     return table
@@ -256,7 +256,7 @@ def score_gene_sets(
     backend_options=None,
     mod="gex",
 ):
-    """Score every cell with ssGSEA or GSVA through ``mr.enrich.score``.
+    """Score every cell with ssGSEA or GSVA through ``mr.tl.score_gene_sets``.
 
     Uses the normalized expression matrix in ``X`` or an explicit normalized
     ``layer`` (letter ``counts`` is rejected). Scores are stored as a
@@ -286,7 +286,7 @@ def score_gene_sets(
     expression = expression.loc[expression.index.astype(str) != ""]
     if expression.empty:
         raise ValueError("No mapped genes remain for gene-set scoring")
-    scores = mr.enrich.score(
+    scores = mr.tl.score_gene_sets(
         expression,
         gene_sets=gene_sets,
         method=method,
@@ -295,14 +295,14 @@ def score_gene_sets(
         seed=seed,
         backend_options=backend_options,
     )
-    params = dict(scores.attrs.get("mRNA", {}) or {})
+    params = dict(scores.attrs.get("bulkscope", {}) or {})
     key_added = key_added or f"score_{method}"
     adata.obsm[key_added] = scores
     record(
         adata,
         key_added,
         {**params, "layer": layer, "gene_id_col": gene_id_col},
-        backend="mRNA",
+        backend="bulkscope",
     )
     return scores
 
@@ -363,7 +363,7 @@ def consensus_activity(
     adata.obsm[key_added] = result.obsm[key_added]
     if f"{key_added}_padj" in result.obsm:
         adata.obsm[f"{key_added}_padj"] = result.obsm[f"{key_added}_padj"]
-    params = dict(result.uns["mRNA"][key_added]["parameters"])
+    params = dict(result.uns["bulkscope"][key_added]["parameters"])
     record(adata, key_added, params, backend="decoupler")
     return adata.obsm[key_added]
 
@@ -421,7 +421,7 @@ def activity_de(
             "equal_var": bool(equal_var),
             "n_features": int(table["feature"].nunique()),
         },
-        backend="mRNA",
+        backend="bulkscope",
     )
     adata.uns["cellscope"][key]["table"] = table.copy()
     return table

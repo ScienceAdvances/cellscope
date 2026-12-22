@@ -57,7 +57,7 @@ def test_ora_records_provenance_and_selects_directions(rna, gene_sets):
     assert {"Term", "Adjusted P-value", "Count", "GeneRatio"}.issubset(table.columns)
     assert table.iloc[0]["Term"] == "mixed"
     entry = rna.uns["cellscope"]["ora"]
-    assert entry["backend"] == "mRNA"
+    assert entry["backend"] == "bulkscope"
     assert entry["params"]["resource_version"] == "fixture-v1"
     assert entry["params"]["contrast"] == {
         "group": "T",
@@ -79,7 +79,7 @@ def test_ora_records_provenance_and_selects_directions(rna, gene_sets):
         key_added="ora_up",
     )
     assert set(up["Term"]).issubset({"up_mod", "mixed"})
-    assert up.attrs["mRNA"]["direction"] == "up"
+    assert up.attrs["bulkscope"]["direction"] == "up"
     assert rna.uns["cellscope"]["ora_up"]["params"]["n_down"] == 3
     assert "down_mod" not in set(up["Term"])
 
@@ -108,7 +108,7 @@ def test_ora_contrast_selection_and_gene_mapping(rna, gene_sets):
         rna, gene_sets=gene_sets, key="de", group="B", resource_version="fixture-v1"
     )
     assert rna.uns["cellscope"]["ora"]["params"]["contrast"]["group"] == "B"
-    assert selected.attrs["mRNA"]["n_up"] == 3
+    assert selected.attrs["bulkscope"]["n_up"] == 3
 
     mapped = rna.copy()
     mapped.var["symbol"] = [f"S{i}" for i in range(mapped.n_vars)]
@@ -195,14 +195,14 @@ def test_gsea_and_score_gene_sets(rna, gene_sets):
 
 
 def test_network_consensus_and_activity_tests(rna, monkeypatch, gene_sets):
-    import mRNA as mr
+    import bulkscope as mr
 
     calls = []
 
     def fake_network(name, **options):
         calls.append((name, options))
         frame = pd.DataFrame({"source": ["A"], "target": ["B"], "weight": [1.0]})
-        frame.attrs["mRNA"] = {"network": name, "resource_version": "fake"}
+        frame.attrs["bulkscope"] = {"network": name, "resource_version": "fake"}
         return frame
 
     monkeypatch.setattr(mr.tl, "network", fake_network)
@@ -218,7 +218,7 @@ def test_network_consensus_and_activity_tests(rna, monkeypatch, gene_sets):
             },
         )
     ]
-    assert frame.attrs["mRNA"]["resource_version"] == "fake"
+    assert frame.attrs["bulkscope"]["resource_version"] == "fake"
 
     genes = list(rna.var_names)
     network = pd.DataFrame(
@@ -276,7 +276,7 @@ def test_plots_and_export(rna, gene_sets, tmp_path):
     bar = cs.pl.enrichment(rna, key="ora", kind="bar")
     assert len(bar.patches) >= 2
     data_frame = rna.uns["cellscope"]["ora"]["table"].copy()
-    data_frame.attrs["mRNA"] = rna.uns["cellscope"]["ora"]["params"]
+    data_frame.attrs["bulkscope"] = rna.uns["cellscope"]["ora"]["params"]
     assert cs.pl.enrichment(data_frame).collections
     with pytest.raises(KeyError, match="not found"):
         cs.pl.enrichment(rna, key="missing")
@@ -302,14 +302,14 @@ def test_plots_and_export(rna, gene_sets, tmp_path):
     assert exported.figure is not None
 
 
-def test_declares_mrna_dependency():
+def test_declares_bulkscope_dependency():
     from pathlib import Path
 
     config = pytest.importorskip("tomllib").loads(
         (Path(__file__).parents[1] / "pyproject.toml").read_text()
     )
     extras = config["project"]["optional-dependencies"]
-    assert "mRNA" in extras["enrichment"][0] or any(
-        "mRNA" in requirement for requirement in extras["enrichment"]
+    assert "bulkscope" in extras["enrichment"][0] or any(
+        "bulkscope" in requirement for requirement in extras["enrichment"]
     )
-    assert any("mRNA" in requirement for requirement in extras["functional"])
+    assert any("bulkscope" in requirement for requirement in extras["functional"])

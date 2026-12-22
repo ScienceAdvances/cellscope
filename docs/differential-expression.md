@@ -234,7 +234,7 @@ cells directly. Install the selected cellscope extra in the same environment.
 
 ## Functional interpretation
 
-Pass a stored cellscope DE table directly to mRNA-backed enrichment:
+Pass a stored cellscope DE table directly to bulkscope-backed enrichment:
 
 ```python
 ora = cs.tl.ora(

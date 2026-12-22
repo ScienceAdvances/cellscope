@@ -55,7 +55,7 @@ def test_normalization_preserves_counts_and_is_repeatable(rna):
     cs.pp.normalize(rna)
     np.testing.assert_array_equal(rna.layers["counts"].toarray(), expected)
     np.testing.assert_allclose(rna.X.toarray(), normalized)
-    assert cs.io.result(rna, "normalize")["backend"] == "scanpy"
+    assert cs.io.result(rna, "normalize")["backend"] in {"scanpy", "rapids_singlecell"}
 
 
 def test_qc_mask_and_cross_modality_filter(rna):

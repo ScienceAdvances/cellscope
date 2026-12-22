@@ -134,7 +134,11 @@ def run_scanpy(adata, namespace, name, *, device=None, **kwargs):
             reason = "installed rapids-singlecell has no matching function"
         else:
             signature = inspect.signature(gpu_function)
-            unsupported = set(gpu_kwargs) - set(signature.parameters)
+            parameters = signature.parameters
+            # rapids-singlecell 0.18 renamed random_state -> rng.
+            if "random_state" in gpu_kwargs and "random_state" not in parameters and "rng" in parameters:
+                gpu_kwargs["rng"] = gpu_kwargs.pop("random_state")
+            unsupported = set(gpu_kwargs) - set(parameters)
             if unsupported:
                 reason = "GPU adapter does not support options: " + ", ".join(sorted(unsupported))
         if reason:

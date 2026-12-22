@@ -3,7 +3,7 @@
 from ._ambient import decontX, soupx
 from ._cellbender import cellbender
 from ._cellbender_file import cellbender_file
-from ._doublets import doublets, scDblFinder, scdblfinder
+from ._doublets import doublets, scDblFinder
 from ._features import deviance_features, highly_variable_genes, pearson_hvg
 from ._neighbors import neighbors
 from ._normalization import normalize, pearson_residuals, scran, sctransform
@@ -29,7 +29,6 @@ __all__ = [
     "pearson_residuals",
     "qc",
     "scDblFinder",
-    "scdblfinder",
     "scran",
     "sctransform",
     "soupx",

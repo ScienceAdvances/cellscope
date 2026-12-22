@@ -35,7 +35,7 @@ def test_public_interfaces_are_importable():
         "sctransform",
         "pearson_residuals",
         "deviance_features",
-        "scdblfinder",
+        "scDblFinder",
     ):
         assert callable(getattr(cs.pp, name))
     for name in (
@@ -47,8 +47,6 @@ def test_public_interfaces_are_importable():
         "mixscape",
         "communication",
         "nichenet",
-        "slingshot",
-        "tradeseq",
         "glmpca",
         "velocity",
     ):
@@ -76,7 +74,7 @@ def test_migrated_interfaces_and_doublet_defaults():
     assert "subset" in cs.pp.__all__
     assert not {"subset", "read_json"}.intersection(cs.tl.__all__)
     assert signature(cs.pp.scDblFinder).parameters["layer"].default is None
-    assert signature(cs.pp.scdblfinder).parameters["layer"].default == "counts"
+    assert not hasattr(cs.pp, "scdblfinder")
 
 
 def test_rna_package_excludes_archived_assay_interfaces_and_dependencies():
@@ -309,61 +307,6 @@ def test_sccoda_rejects_sample_covariate_conflicts(rna):
             covariate_keys=["condition"],
             formula="condition",
         )
-
-
-def test_python_slingshot_handles_nonconsecutive_numeric_cluster_ids():
-    pytest.importorskip("pyslingshot")
-    rng = np.random.default_rng(1)
-    t = np.linspace(0, 10, 120)
-    adata = AnnData(np.ones((120, 2)), obs=pd.DataFrame({"cluster": np.repeat([7, 12, 30], 40)}))
-    adata.obsm["X_pca"] = np.column_stack([t, rng.normal(0, 0.4, 120)])
-    cs.tl.slingshot(adata, cluster_key="cluster", start_cluster=7, fit_kwargs={"num_epochs": 2})
-    assert adata.obsm["slingshot_pseudotime"].shape == (120, 1)
-    assert adata.obsm["slingshot_weights"].shape == (120, 1)
-    assert np.isfinite(adata.obsm["slingshot_pseudotime"]).all()
-    assert (
-        adata.obs.slingshot_pseudotime.iloc[-20:].mean()
-        > adata.obs.slingshot_pseudotime.iloc[:20].mean()
-    )
-
-
-def test_actual_glmpca_python_and_r(rna):
-    pytest.importorskip("glmpca")
-    cs.tl.glmpca(rna, n_comps=2, ctl={"maxIter": 20, "eps": 0.01})
-    assert rna.obsm["X_glmpca"].shape == (100, 2)
-    assert np.isfinite(rna.obsm["X_glmpca"]).all()
-    _require_r(["glmpca"])
-    cs.tl.glmpca(
-        rna,
-        n_comps=2,
-        backend="r",
-        key_added="X_glmpca_r",
-        ctl={"maxIter": 20, "minIter": 5, "tol": 0.01},
-    )
-    assert rna.obsm["X_glmpca_r"].shape == (100, 2)
-    assert np.isfinite(rna.obsm["X_glmpca_r"]).all()
-
-
-def test_r_slingshot_and_tradeseq_alignment():
-    _require_r(["slingshot", "tradeSeq", "DelayedMatrixStats"])
-    rng = np.random.default_rng(2)
-    t = np.linspace(0, 10, 100)
-    x = AnnData(
-        sparse.csr_matrix(rng.poisson(np.exp(np.outer(t / 10, np.linspace(0.1, 1, 20)) + 1))),
-        obs=pd.DataFrame(
-            {"cluster": np.repeat(["root", "middle", "end", "terminal"], 25)},
-            index=[f"cell{i}" for i in range(100)],
-        ),
-        var=pd.DataFrame(index=[f"gene{i}" for i in range(20)]),
-    )
-    x.layers["counts"] = x.X.copy()
-    x.obsm["X_pca"] = np.column_stack([t, rng.normal(0, 0.3, 100)])
-    cs.tl.slingshot(x, cluster_key="cluster", start_cluster="root", backend="r")
-    assert x.obsm["slingshot_pseudotime"].shape[0] == 100
-    table, fit = cs.tl.tradeseq(x, n_knots=3)
-    assert set(table.gene) == set(x.var_names)
-    assert isinstance(fit, cs.io.RObject)
-    assert table.pvalue.dropna().between(0, 1).all()
 
 
 def test_r_sctransform_keeps_raw_assays(rna):

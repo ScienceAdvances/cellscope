@@ -24,16 +24,12 @@ import. A failed R call raises a Python error instead of terminating Python.
   estimates are transferred back.
 - SCTransform: Python `sctransform.vst`; optional R `sctransform::vst`.
 - GLM-PCA: the original author's Python `glmpca`; optional R `glmpca`.
-- Slingshot: `pyslingshot`; optional R `slingshot`.
-- NicheNet: the official `nichenetpy` ligand-activity implementation;
-  optional R `nichenetr`.
+- NicheNet: the official `nichenetpy` ligand-activity implementation.
 - Pooled size factors: R `scran::computeSumFactors`. scranpy normalization
   functions do not implement this pooled-deconvolution algorithm.
 - Binomial deviance: R `scry::devianceFeatureSelection`.
 - scDblFinder: R `scDblFinder`; `pp.doublets` separately exposes Python Scrublet.
   These are different doublet algorithms.
-- Trajectory-associated expression: R `tradeSeq`. The available Python
-  tradeSeq project has not established a complete stable equivalent API.
 
 Ports are implementations of the same named method, not a promise of identical
 results or full feature parity. Python SCTransform exposes residuals and gene
@@ -69,13 +65,8 @@ Install individual backends as needed.
 | RNA regulatory networks: Arboreto, pySCENIC | `grn` |
 | scVI and scANVI RNA models | `integration` |
 
-PySlingshot 0.2 requires NumPy <2. Current Pertpy 1.4 imports functions
-introduced in Scanpy 1.12, whose execution paths use NumPy 2 features. The
-`slingshot` extra therefore uses Scanpy <1.12, while `composition`,
-`perturbation` and `rna-methods` use Scanpy >=1.12. Use separate environments
-for these extras, or explicitly use `backend="r"` for Slingshot in a Pertpy
-environment. The installer rejects the conflicting combination instead of
-producing an environment that fails during analysis.
+All Python extras, including `composition`, `perturbation`, and `rna-methods`,
+use the modern NumPy 2 / Scanpy >=1.12 stack and can coexist in one environment.
 
 The tested common-environment versions are in
 `requirements/rna-methods-tested.txt`. Pass that file with pip's `-c`
@@ -94,19 +85,13 @@ python -m pip install --no-deps --upgrade 'pyscenic @ git+https://github.com/aer
 The adapter reports an actionable error for the older NumPy-incompatible
 release; it does not modify NumPy's global API.
 
-```bash
-# Dedicated Python Slingshot environment
-uv venv --python 3.12 .venv-slingshot
-uv pip install --python .venv-slingshot/bin/python -e '.[slingshot]'
-```
-
-For R adapters, install R and the needed packages yourself. `cellscope[r]`
-is a marker extra; it requires no rpy2 installation. A helper installs the
+For R adapters, install R and the needed R packages yourself. `cellscope[r]`
+installs `rpy2`; the R packages remain separate system/user-library dependencies. A helper installs the
 common R packages only when explicitly run:
 
 ```bash
 Rscript scripts/install_r_backends.R
-# Optional SCT/GLM-PCA and GitHub NicheNet packages:
+# Optional sctransform and glmpca packages:
 Rscript scripts/install_r_backends.R --extended
 ```
 
@@ -126,16 +111,16 @@ interfaces reused by this extension.
 | Tutorial task | Interfaces |
 |---|---|
 | Native data loading and interoperability | `io.read_10x`, `io.read_h5ad`, `io.read_seurat_rds`, `io.read_h5mu`, `io.create_mudata`, `io.to_sce`, `io.from_sce` |
-| RNA quality control and ambient RNA | `pp.qc`, `pp.filter_cells`, `pp.doublets`, `pp.scdblfinder`, `pp.soupx` |
+| RNA quality control and ambient RNA | `pp.qc`, `pp.filter_cells`, `pp.doublets`, `pp.scDblFinder`, `pp.soupx` |
 | Normalization and feature selection | `pp.normalize`, `pp.scran`, `pp.sctransform`, `pp.pearson_residuals`, `pp.pearson_hvg`, `pp.deviance_features`, `pp.highly_variable_genes` |
 | Embeddings and clustering | `tl.pca`, `tl.glmpca`, `tl.tsne`, `pp.neighbors`, `tl.leiden`, `tl.umap` |
 | Cell annotation | `tl.celltypist`, `tl.scanvi`, `tl.reference_mapping`, `tl.annotate` |
 | Batch integration | `tl.harmony`, `tl.bbknn`, `tl.scvi` |
-| Trajectories and velocity | `tl.trajectory` (PAGA/DPT), `tl.slingshot`, `tl.palantir`, `tl.velocity`, `tl.tradeseq` |
+| Trajectories and velocity | `tl.trajectory` (PAGA/DPT), `tl.palantir`, `tl.velocity` |
 | Markers and replicated differential expression | `tl.find_markers`, `tl.find_all_markers`, `tl.pseudobulk`, `tl.pseudobulk_de`, `tl.differential_expression` |
 | Differential composition | `tl.sccoda` (also tascCODA via `tree_levels`), `tl.milo` |
 | Pathway and TF activity | `tl.activity`, `tl.aucell`, `tl.score_genes`, `tl.score_gene_sets`, `tl.network`, `tl.consensus_activity`, `tl.activity_de` |
-| Functional enrichment | `tl.ora`, `tl.gsea` (mRNA-backed; see [enrichment](enrichment.md)) |
+| Functional enrichment | `tl.ora`, `tl.gsea` (bulkscope-backed; see [enrichment](enrichment.md)) |
 | Expression regulatory networks | `tl.grn` (Arboreto), `tl.scenic_regulons` (motif pruning), `tl.regulon_activity` (pySCENIC AUCell) |
 | Cell communication and ligand activity | `tl.communication` (LIANA methods), `tl.nichenet` |
 | RNA perturbation responses | `tl.mixscape`, `tl.perturbation_distance` |
@@ -212,17 +197,12 @@ cs.tl.umap(adata)
 ```
 
 Run the synthetic, download-free example with
-`python examples/rna_methods.py`; add `--with-r` for scran, scry and
-R Slingshot/tradeSeq. This example avoids relying on external models or priors.
+`python examples/rna_methods.py`; add `--with-r` for scran and scry.
+This example avoids relying on external models or priors.
 
 ## Trajectory, composition and communication
 
 ```python
-fit = cs.tl.slingshot(
-    adata, cluster_key="leiden", start_cluster="0", backend="r"
-)
-gene_tests, gam_fit = cs.tl.tradeseq(adata, layer="counts", n_knots=6)
-
 coda_data, coda = cs.tl.sccoda(
     adata, sample_key="sample_id", cell_type_key="cell_type",
     formula="condition", covariate_keys=["condition"],
@@ -247,21 +227,19 @@ adapter does not infer them from unrelated marker tables.
 
 Tests run real installed backends with synthetic data and check named
 alignment, sparse orientation, unchanged count assays, backend errors and
-native result structure. They include Python SoupX/SCT/Slingshot/GLM-PCA,
-R scran/scry/SCT/Slingshot/tradeSeq/GLM-PCA, Harmony, NicheNet, LIANA
+native result structure. They include Python SoupX/SCT/GLM-PCA,
+R scran/scry/SCT/GLM-PCA, Harmony, NicheNet, LIANA
 communication, Pertpy Milo/scCODA, and pySCENIC AUCell. Optional tests skip
 explicitly when a backend is absent. Scope checks ensure archived interfaces,
 modules and dependency extras are absent from the active packages.
 
 These checks do not establish scientific validity on a real cohort or numerical
 parity between Python/R ports. The R scDblFinder adapter has been run on synthetic
-counts from two capture libraries. Arboreto, cisTarget motif pruning, and R
-NicheNet still require end-to-end validation. GPU
+counts from two capture libraries. Arboreto and cisTarget motif pruning
+still require end-to-end validation. GPU
 training is not tested here.
 
 Primary method references: [Python SoupX](https://github.com/NiRuff/soupx-python),
 [Python SCT](https://pypi.org/project/sctransform/),
 [scranpy API](https://libscran.github.io/scranpy/api/scranpy.html),
-[PySlingshot](https://github.com/mossjacob/pyslingshot/),
-[Python tradeSeq project](https://github.com/WeilerP/tradeSeq-py),
 [official Python NicheNet](https://github.com/saeyslab/nichenetpy).

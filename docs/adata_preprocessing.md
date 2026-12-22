@@ -65,7 +65,7 @@ adata = cs.pp.decontX(adata, layer="counts", batch_key="Sample", random_state=13
 
 用户入口是 `cs.pp.scDblFinder`，默认从 X 读取整数 UMI counts。它通过 rpy2 调用 Bioconductor 原版 scDblFinder，将 `batch_key` 作为捕获文库传给 R 的 `samples`。结果写入 `scDblFinder_score`、`scDblFinder_class` 和 `predicted_doublet`。R 返回的判定阈值保存在 `uns["scDblFinder_thresholds"]`。
 
-Python 需安装 `cellscope[r]`。R 需安装 `Matrix`、`SingleCellExperiment`、`BiocParallel` 和 `scDblFinder`。要使用系统 R，在调用前设置 `R_HOME="$(/usr/bin/R RHOME)"`，然后启动 Python。`cs.pp.scdblfinder` 默认读取 `layers["counts"]`，用于只添加注释。额外参数采用 R scDblFinder 的名称。
+Python 需安装 `cellscope[r]`。R 需安装 `Matrix`、`SingleCellExperiment`、`BiocParallel` 和 `scDblFinder`。要使用系统 R，在调用前设置 `R_HOME="$(/usr/bin/R RHOME)"`，然后启动 Python。`cs.pp.scDblFinder` 默认读取 X，可通过 `layer="counts"` 指定计数层。额外参数采用 R scDblFinder 的名称。
 
 `remove_doublets=False` 只注释；True 返回 singlet 子集。所有输入细胞的分数/标签保存在 `uns['scDblFinder_all_calls']`。不要将 doublet 预测理解为细胞类型或治疗响应结论。
 

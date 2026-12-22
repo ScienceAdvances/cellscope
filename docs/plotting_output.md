@@ -31,7 +31,7 @@ ax.figure.savefig("my_qc.pdf", bbox_inches="tight")
 | plot_batch_effect | 图形对象字典：batch、cluster，以及需要计算 PCA 时的 pca_variance |
 | phenotrack | 单患者/平均为 Axes，多患者为 Axes 列表 |
 | phenotrack_ternary | Axes，投影坐标表在 cellscope_table |
-| enrichment、gsea_dotplot、gsea、gsea_ridge、activity_heatmap | 单图 Axes；阈值或单基因运行曲线由 mRNA 主题层绘制 |
+| enrichment、gsea_dotplot、gsea、gsea_ridge、activity_heatmap | 单图 Axes；阈值或单基因运行曲线由 bulkscope 主题层绘制 |
 
 不同绘图布局保留原生对象，不强制把多面板压成单个 Axes。所有输出都根据返回对象所属 Figure 保存，不使用 plt.gcf 猜测当前图。真正包含多张独立 Figure 的返回值会使用 filename_1、filename_2 等后缀。
 

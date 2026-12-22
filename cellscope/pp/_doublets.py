@@ -26,20 +26,28 @@ def doublets(data, *, mod="gex", layer="counts", batch_key=None, **kwargs):
     return data
 
 
-def scdblfinder(
-    data, *, mod="gex", layer="counts", batch_key=None, random_state=0,
-    backend="r", device=None, use_gpu=None, clusters_key=None, **kwargs,
+def scDblFinder(
+    data, *, mod="gex", layer=None, batch_key=None, random_state=0,
+    remove_doublets=False, backend="r", device=None, use_gpu=None,
+    clusters_key=None, **kwargs,
 ):
     """Annotate cells using Bioconductor scDblFinder on raw UMI counts.
 
-    batch_key identifies capture libraries. Use scDblFinder for optional
-    singlet filtering. Additional options are passed to the R function.
+    Defaults to counts in X (layer=None); pass layer="counts" to use a count
+    layer. batch_key identifies capture libraries and is passed to R as samples.
+    Always annotate all input cells first. With remove_doublets=True the returned
+    object is a subset; all calls are retained in uns['scDblFinder_all_calls'].
+    Additional options are passed to the R function.
     """
     if backend != "r":
-        raise ValueError("scdblfinder uses Bioconductor scDblFinder; use backend='r'")
+        raise ValueError("scDblFinder uses Bioconductor scDblFinder; use backend='r'")
     device = "cpu" if device is None and use_gpu is None else requested_device(device, use_gpu)
     cpu_only("scDblFinder", device=device)
     adata = modality(data, mod)
+    if batch_key is None and any(
+        key in adata.obs and adata.obs[key].nunique() > 1 for key in ("library_id", "sample_id")
+    ):
+        raise ValueError("Multiple libraries detected; supply batch_key explicitly")
     groups = _groups(adata, batch_key)
     samples = None if batch_key is None else _labels(adata, batch_key)
     if {"sce", "samples", "BPPARAM", "returnType"}.intersection(kwargs):
@@ -95,33 +103,13 @@ def scdblfinder(
         adata.uns.pop("scDblFinder_thresholds", None)
     record(
         adata,
-        "scdblfinder",
+        "scDblFinder",
         {"layer": layer, "batch_key": batch_key, "random_state": random_state,
          "clusters_key": clusters_key or "", "device": "cpu"},
         backend="R:scDblFinder",
     )
-    adata.uns["cellscope"]["scdblfinder"]["r_packages"] = {"scDblFinder": str(result["version"][0])}
+    adata.uns["cellscope"]["scDblFinder"]["r_packages"] = {"scDblFinder": str(result["version"][0])}
     sync_obs(data, mod)
-    return data
-
-
-def scDblFinder(
-    data, *, batch_key=None, layer=None, random_state=0, remove_doublets=False,
-    mod="gex", device=None, **kwargs,
-):
-    """Use Bioconductor scDblFinder per capture, defaulting to counts in X.
-
-    Always annotate all input cells first. With remove_doublets=True the returned
-    object is a subset; all calls are retained in uns['scDblFinder_all_calls'].
-    """
-
-    adata = modality(data, mod)
-    if batch_key is None and any(
-        key in adata.obs and adata.obs[key].nunique() > 1 for key in ("library_id", "sample_id")
-    ):
-        raise ValueError("Multiple libraries detected; supply batch_key explicitly")
-    scdblfinder(data, mod=mod, layer=layer, batch_key=batch_key,
-                random_state=random_state, device=device, **kwargs)
     columns = ["scDblFinder_score", "scDblFinder_class", "predicted_doublet"]
     if batch_key is not None:
         columns.insert(0, batch_key)

@@ -19,7 +19,14 @@ def pseudobulk(
     """Aggregate raw counts with decoupler; attach validated sample covariates."""
     dc = dependency("decoupler", "differential")
     adata = modality(data, mod)
-    counts(adata, layer)
+    if min_cells < 1:
+        raise ValueError("min_cells must be positive")
+    correction = adata.uns.get("cellscope", {}).get("read_cellbender", {}).get("params", {})
+    source = "provided"
+    if layer is not None and layer == correction.get("corrected_layer"):
+        source = "cellbender_corrected"
+    elif layer is not None and layer == correction.get("raw_layer"):
+        source = "observed"
     grouping_cols = [sample_col, *([groups_col] if groups_col is not None else [])]
     metadata_cols = list(dict.fromkeys(col for col in metadata_cols if col != sample_col))
     for col in (*grouping_cols, *metadata_cols):
@@ -50,6 +57,7 @@ def pseudobulk(
             "sample_col": sample_col,
             "groups_col": groups_col,
             "layer": layer,
+            "count_source": source,
             "min_cells": min_cells,
         },
         backend="decoupler",

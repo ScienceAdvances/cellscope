@@ -42,3 +42,32 @@ def read_json(filename: str, encoding="utf-8"):
 
     with resources.files(_data).joinpath(filename).open(encoding=encoding) as stream:
         return json.load(stream)
+
+
+def to_bulkscope(pdata, *, group=None, assay_id, feature_id_type):
+    """Export one cs.tl.pseudobulk population as a labelled bulk RNA assay."""
+    from .._core import counts, dependency
+
+    params = result(pdata, "pseudobulk")["params"]
+    sample, groups = params["sample_col"], params["groups_col"]
+    if groups is not None:
+        if group is None:
+            raise ValueError("Select one pseudobulk group")
+        subset = pdata[pdata.obs[groups].eq(group)].copy()
+    elif group is not None:
+        raise ValueError("This pseudobulk has no grouping column")
+    else:
+        subset = pdata.copy()
+    ids = subset.obs[sample]
+    if subset.n_obs == 0 or ids.isna().any() or ids.astype(str).duplicated().any():
+        raise ValueError("Expected one nonempty profile per sample")
+    counts(subset, None)
+    subset.obs_names = ids.astype(str).to_numpy()
+    bs = dependency("bulkscope", "enrichment")
+    out = bs.multi.assay(subset.to_df(), subset.obs, modality="rna", scale="counts",
+                         feature_id_type=feature_id_type, assay_id=assay_id,
+                         source="cellscope.pseudobulk")
+    out.var = subset.var.copy()
+    out.uns["bulkscope"].update(population=str(group) if group is not None else "all",
+                               aggregation=params)
+    return out

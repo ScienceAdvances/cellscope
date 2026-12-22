@@ -16,7 +16,7 @@ from ._native import (
     write,
 )
 from ._r_export import export_r_bundle, read_r_results, write_sce, write_seurat
-from ._results import de_df, markers_df, obs_df, read_json, result
+from ._results import de_df, markers_df, obs_df, read_json, result, to_bulkscope
 from ._seurat import read_seurat_rds
 
 __all__ = [
@@ -43,6 +43,7 @@ __all__ = [
     "set_cell_ids",
     "to_sce",
     "toy_rna",
+    "to_bulkscope",
     "write",
     "write_cloupe",
     "write_sce",

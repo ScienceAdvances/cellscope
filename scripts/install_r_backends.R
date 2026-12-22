@@ -6,8 +6,7 @@ options(repos=c(CRAN="https://cloud.r-project.org"))
 if (!requireNamespace("BiocManager", quietly=TRUE)) install.packages("BiocManager")
 install.packages("Matrix")
 BiocManager::install(c("SingleCellExperiment", "scran", "scry", "scDblFinder",
-                       "slingshot", "tradeSeq", "DelayedMatrixStats"), ask=FALSE, update=FALSE)
+                       "DelayedMatrixStats"), ask=FALSE, update=FALSE)
 if ("--extended" %in% args) {
-    install.packages(c("sctransform", "glmpca", "remotes"))
-    remotes::install_github("saeyslab/nichenetr", upgrade="never")
+    install.packages(c("sctransform", "glmpca"))
 }

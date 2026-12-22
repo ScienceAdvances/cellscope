@@ -103,12 +103,12 @@ cs.pl       # Plotting
 | `tl.score_genes(data, gene_sets)` | Scanpy gene-set scores in obs |
 | `tl.aucell(data, gene_list=..., network=...)` | decoupler 2.x AUCell; native `obsm["score_aucell"]` |
 | `tl.activity(data, network, method="ulm")` | Explicit pathway/TF network, native decoupler scores |
-| `tl.ora(data, gene_sets=..., key=..., group=..., ...)` | mRNA-backed ORA for one canonical DE contrast; table and provenance in `uns` |
-| `tl.gsea(data, gene_sets=..., key=..., ...)` | mRNA-backed preranked GSEA; table, profiles and provenance in `uns` |
-| `tl.score_gene_sets(data, gene_sets, method="ssgsea")` | mRNA-backed ssGSEA/GSVA per cell in `obsm` |
-| `tl.network(name, ...)` | decoupler network resource through mRNA with version/hash |
-| `tl.consensus_activity(data, network, methods=...)` | decoupler multi-method consensus through mRNA; scores in `obsm` |
-| `tl.activity_de(data, groupby=..., activity_key=...)` | pairwise tests of every activity feature via mRNA's shared test contract |
+| `tl.ora(data, gene_sets=..., key=..., group=..., ...)` | bulkscope-backed ORA for one canonical DE contrast; table and provenance in `uns` |
+| `tl.gsea(data, gene_sets=..., key=..., ...)` | bulkscope-backed preranked GSEA; table, profiles and provenance in `uns` |
+| `tl.score_gene_sets(data, gene_sets, method="ssgsea")` | bulkscope-backed ssGSEA/GSVA per cell in `obsm` |
+| `tl.network(name, ...)` | decoupler network resource through bulkscope with version/hash |
+| `tl.consensus_activity(data, network, methods=...)` | decoupler multi-method consensus through bulkscope; scores in `obsm` |
+| `tl.activity_de(data, groupby=..., activity_key=...)` | pairwise tests of every activity feature via bulkscope's shared test contract |
 | `tl.scvi(data, layer="counts", batch_key=...)` | SCVI model; latent representation in obsm |
 | `tl.scanvi(data, labels_key=..., unlabeled_category=...)` | SCANVI model, predictions, probabilities, latent representation |
 | `tl.reference_mapping(data, reference_model, ...)` | scvi-tools query adaptation; return native model |
@@ -134,7 +134,7 @@ axes and explicitly save the resulting figure.
 tables are available through `io.markers_df(..., key='find_all_markers')`.
 
 `pl.enrichment`, `pl.gsea_dotplot`, `pl.gsea`, `pl.gsea_ridge`, and
-`pl.activity_heatmap` delegate to mRNA's themed Matplotlib layer and follow the
+`pl.activity_heatmap` delegate to bulkscope's themed Matplotlib layer and follow the
 same explicit `filename`/`outdir`/`formats` export contract as the other plots.
 
 ## Statistical contract
@@ -180,10 +180,8 @@ deliberately not dependencies. Neither `spatialscope` nor `immune` is imported
 here; aligned cell identifiers and native h5ad files are the handoff contract.
 Extras: `clustering`, `functional`, `enrichment`, `differential`, `limma`,
 `edger`, `de`, `integration`, `dev`. `de` installs all differential backends.
-`enrichment` installs `mRNA[enrichment,activity]`; `functional` keeps
-decoupler and also includes mRNA. mRNA requires Python >=3.12, so these two
-extras are available on Python 3.12+ while the core keeps its Python 3.10+
-floor. The limma extra selects John Mulvey's PyPI `pylimma`, not the distinct
+`enrichment` installs `bulkscope[enrichment,activity]`; `functional` keeps
+decoupler and also includes bulkscope. Both extras support Python 3.10+. The limma extra selects John Mulvey's PyPI `pylimma`, not the distinct
 `python-limma` project sharing its import name; mixed installations are
 rejected.
 Heavy models are imported only when requested. Importing cellscope no

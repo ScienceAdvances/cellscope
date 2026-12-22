@@ -138,7 +138,7 @@ def test_scdblfinder_defaults_to_x_and_optional_filter_retains_all_calls(monkeyp
     assert obj.obs.predicted_doublet.sum() == 2
     assert result.uns["scDblFinder_all_calls"].shape[0] == 40
     assert obj.obs.index[obj.obs.predicted_doublet].tolist() == ["c0", "c20"]
-    assert result.uns["cellscope"]["scdblfinder"]["backend"] == "R:scDblFinder"
+    assert result.uns["cellscope"]["scDblFinder"]["backend"] == "R:scDblFinder"
     assert np.all(obj.layers["counts"].data == 99)
 
 

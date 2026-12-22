@@ -1,8 +1,7 @@
-"""Enrichment and activity plots delegated to mRNA's themed Matplotlib layer."""
+"""Enrichment and activity plots delegated to bulkscope's themed Matplotlib layer."""
 
 from __future__ import annotations
 
-import numpy as np
 import pandas as pd
 
 from .._core import dependency, modality
@@ -10,7 +9,7 @@ from ._output import finish_plot
 
 
 def _mr_plot():
-    return dependency("mRNA", "enrichment")
+    return dependency("bulkscope", "enrichment")
 
 
 def _result(source, key, *, profiles=False):
@@ -20,22 +19,8 @@ def _result(source, key, *, profiles=False):
     if not isinstance(entry, dict) or "table" not in entry:
         raise KeyError(f"cellscope result {key!r} with a stored table was not found")
     table = entry["table"].copy()
-    table.attrs["mRNA"] = dict(entry.get("params", {}) or {})
+    table.attrs["bulkscope"] = dict(entry.get("params", {}) or {})
     return table, entry.get("profiles") if profiles else None
-
-
-def _container(table, *, key="gsea", profiles=None):
-    from anndata import AnnData
-
-    entry = {"table": table}
-    if profiles is not None:
-        entry["profiles"] = profiles
-    return AnnData(
-        np.zeros((1, 1)),
-        obs=pd.DataFrame(index=["_"]),
-        var=pd.DataFrame(index=["_"]),
-        uns={"mRNA": {key: entry}},
-    )
 
 
 def enrichment(
@@ -73,8 +58,7 @@ def gsea_dotplot(
 ):
     """Plot top GSEA terms with NES on x, FDR driving colour and size."""
     table, _ = _result(source, key)
-    container = _container(table, key=key)
-    axis = _mr_plot().pl.gsea_dotplot(container, key=key, top_n=top_n, wrap_width=wrap_width, ax=ax)
+    axis = _mr_plot().pl.gsea_dotplot(table, key=key, top_n=top_n, wrap_width=wrap_width, ax=ax)
     return finish_plot(axis, filename=filename, outdir=outdir, formats=formats, dpi=dpi, show=show)
 
 
@@ -94,8 +78,7 @@ def gsea(
     table, profiles = _result(source, key, profiles=True)
     if not isinstance(profiles, dict):
         raise KeyError(f"cellscope result {key!r} has no stored GSEA profiles")
-    container = _container(table, key=key, profiles=profiles)
-    axis = _mr_plot().pl.gsea(container, term=term, key=key, ax=ax)
+    axis = _mr_plot().pl.gsea(table, profiles=profiles, term=term, key=key, ax=ax)
     return finish_plot(axis, filename=filename, outdir=outdir, formats=formats, dpi=dpi, show=show)
 
 
@@ -117,9 +100,8 @@ def gsea_ridge(
     table, profiles = _result(source, key, profiles=True)
     if not isinstance(profiles, dict):
         raise KeyError(f"cellscope result {key!r} has no stored GSEA profiles")
-    container = _container(table, key=key, profiles=profiles)
     axis = _mr_plot().pl.gsea_ridge(
-        container,
+        table, profiles=profiles,
         key=key,
         terms=terms,
         top_n=top_n,
