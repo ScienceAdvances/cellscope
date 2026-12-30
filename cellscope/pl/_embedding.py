@@ -5,6 +5,7 @@ from collections.abc import Sequence
 import matplotlib.pyplot as plt
 import scanpy as sc
 
+from ._axes import embedding_axes, validate_axes
 from ._output import finish_plot, reject_save
 from ._style import scanpy_defaults
 
@@ -13,8 +14,8 @@ def dimplot(
     adata: sc.AnnData,
     reduction: str,
     filename: str | None = None,
-    dim1label: str = "UMAP1",
-    dim2label: str = "UMAP2",
+    dim1label: str | None = None,
+    dim2label: str | None = None,
     color: str | list[str] | tuple[str] | Sequence[str] = "CellType",
     formats: tuple[str] = ("pdf", "png"),
     frameon: bool = False,
@@ -34,11 +35,7 @@ def dimplot(
     gives longer arrows. frameon=True keeps the normal coordinate axes.
     Returns the native Matplotlib axis or list of axes.
     """
-    origin_x, origin_y = axis_origin
-    if not 0 < axis_length < 1 or not (
-        0 <= origin_x < 1 - axis_length and 0 <= origin_y < 1 - axis_length
-    ):
-        raise ValueError("axis_origin and axis_length must keep the arrows inside each panel")
+    validate_axes(axis_origin, axis_length)
     reject_save(kwds)
     scanpy_defaults(adata, color, kwds)
     kwds["show"] = False
@@ -49,35 +46,12 @@ def dimplot(
             adata, basis=reduction, color=color, frameon=frameon, **kwds,
         )
         axes = ax if isinstance(ax, list) else [ax]
-        if not frameon:
-            for panel in axes:
-                # Axes-relative coordinates never expand the UMAP data limits.
-                origin = (origin_x, origin_y)
-                style = {"arrowstyle": "->", "color": "black", "lw": 0.8,
-                         "shrinkA": 0, "shrinkB": 0, "mutation_scale": 8}
-                panel.annotate(
-                    "", xy=(origin_x + axis_length, origin_y), xytext=origin,
-                    xycoords="axes fraction", textcoords="axes fraction", arrowprops=style,
-                )
-                panel.annotate(
-                    "", xy=(origin_x, origin_y + axis_length), xytext=origin,
-                    xycoords="axes fraction", textcoords="axes fraction", arrowprops=style,
-                )
-                panel.annotate(
-                    dim1label, xy=(origin_x + axis_length / 2, origin_y),
-                    xycoords="axes fraction", xytext=(0, -5), textcoords="offset points",
-                    ha="center", va="top", fontsize=8,
-                )
-                panel.annotate(
-                    dim2label, xy=(origin_x, origin_y + axis_length / 2),
-                    xycoords="axes fraction", xytext=(-5, 0), textcoords="offset points",
-                    ha="right", va="center", rotation=90, fontsize=8,
-                )
-                panel.set_axis_off()
+        for panel in axes:
+            embedding_axes(panel, frameon, axis_origin, axis_length, dim1label, dim2label)
         # Multi-panel figures retain Scanpy's panel layout rather than being
         # squeezed into a single width x height canvas.
         if len(axes) == 1:
-            ax.figure.set_size_inches(width, height)
+            axes[0].figure.set_size_inches(width, height)
     result = axes[0].figure if return_figure else ax
     return finish_plot(result, filename=filename, outdir=outdir, formats=formats, dpi=dpi, show=show)
 

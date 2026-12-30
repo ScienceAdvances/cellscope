@@ -9,6 +9,38 @@ panels from AnnData or a MuData modality using Matplotlib. No R runtime is neede
 | --- | --- |
 | ![Six-gene correlations](images/reference/SCP-FeatureCorPlot-1.png) | ![G2M score and Fev distributions](images/reference/scop-FeatureStatPlot-1.png) |
 
+## Embedding axes
+
+![Full axes and short corner arrows on the same cells](images/reference/embedding-axes.png)
+
+Use `frameon=True` for full axes with tick marks or `frameon=False` for short
+arrows in the lower left. Both work with `embedding`, `dimplot`, `cell_dim`
+and `split_embedding`. Neither setting changes coordinates or colors.
+Use `axis_length` and `axis_origin` in panel fractions and override the axis
+labels with `dim1label` and `dim2label`.
+
+```python
+import cellscope as cs
+
+opts = dict(color="SubCellType", labels="number", palette="scop")
+cs.pl.embedding(adata, frameon=True, **opts)
+cs.pl.embedding(adata, frameon=False, **opts)
+cs.pl.embedding(adata, frameon=False, axis_length=0.10, axis_origin=(0.06, 0.06), **opts)
+```
+
+| Function | When frameon is omitted | Default arrow length and origin |
+| --- | --- | --- |
+| `embedding` | Scanpy setting | 0.12 at (0.06, 0.06) |
+| `dimplot` | Corner arrows | 0.12 at (0.06, 0.06) |
+| `split_embedding` | Bare panels | 0.12 at (0.06, 0.06) |
+| `cell_dim` | Full axes | 0.16 at (0, 0) |
+
+Passing `labels`, `cutoff` or `quantiles` to `embedding` uses the single-field
+`cell_dim` layout and its defaults. In that layout the full frame includes
+counts and the compact layout omits them, following the published examples.
+Older calls using `style` still select this layout. For ordinary Scanpy panels,
+explicit `frameon=False` now draws arrows instead of leaving a bare panel.
+
 ## Use your own data
 
 For this example, `adata` has UMAP coordinates in `obsm["X_umap"]`, counts in
@@ -18,30 +50,27 @@ annotation columns in `obs`. Substitute your own gene and column names.
 ```python
 import cellscope as cs
 
-cs.pl.embedding(adata, color="SubCellType", style="scp", labels="number")
+cs.pl.embedding(adata, color="SubCellType", frameon=True, labels="number")
 cs.pl.cell_dim(adata, color="G2M_score", frameon=False)
-ax = cs.pl.cell_stat(adata, stat="Phase", groupby="SubCellType", style="scop")
+ax = cs.pl.cell_stat(adata, stat="Phase", groupby="SubCellType", palette="scop")
 print(ax.cellscope_counts)
 
 genes = ["Sox9", "Neurog3", "Hes6", "Fev"]
 cs.pl.feature_stat(adata, ["G2M_score", "Fev"], kind="box",
-                   layer="lognorm", groupby="SubCellType", style="scop")
+                   layer="lognorm", groupby="SubCellType", palette="scop")
 cs.pl.cell_density(adata, "Sox9", groupby="SubCellType")
 cs.pl.group_heatmap(adata, genes, groupby=["CellType", "SubCellType"],
-                    style="scp", normalize=True)
+                    normalize=True)
 cs.pl.feature_heatmap(adata, genes, groupby="CellType", split_by="Phase",
-                      normalize=True, style="scop", random_state=0)
+                      normalize=True, palette="scop", random_state=0)
 cs.pl.cell_cor_heatmap(adata, features=genes, groupby="SubCellType", layer="lognorm")
 cs.pl.feature_cor(adata, genes, groupby="SubCellType", layer="lognorm",
                   filename="correlations", outdir="figures")
 ```
 
-- New functions default to `style="scp"` except `cell_cor_heatmap`, which uses
-  `style="scop"`. Existing `embedding`,
-  `feature_distribution` and `group_heatmap` retain their original behavior
-  unless a style is supplied. Select one color field per reference embedding.
-- Choose `style="scop"` for the alternate layout and colors. To reuse only
-  the colors, pass a mapping from `cs.pl.palette(categories, "scop")`.
+- Use `palette="scp"` or `palette="scop"` to choose colors, or supply
+  a mapping from `cs.pl.palette(categories, "scop")`. Other plots still
+  support `style` for layout details such as box widths and ridge outlines.
   Categorical columns follow their declared order, with unused categories
   removed. Other columns use first occurrence. Beyond the 12 SCP or eight
   scop swatches, additional colors are generated.

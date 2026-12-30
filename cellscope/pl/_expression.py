@@ -6,6 +6,7 @@ from scipy import sparse
 
 from .._core import modality
 from ..tl._summaries import feature_values, names
+from ._axes import embedding_axes, validate_axes
 from ._comparisons import matrix_plot
 from ._output import finish_plot
 from ._style import DIVERGING, EXPRESSION, MUTED, clean, label_points, levels, obs_colors, panels
@@ -25,6 +26,11 @@ def split_embedding(
     features=None,
     split_by=None,
     basis="umap",
+    frameon=None,
+    axis_length=0.12,
+    axis_origin=(0.06, 0.06),
+    dim1label=None,
+    dim2label=None,
     layer=None,
     mod="gex",
     highlight=None,
@@ -45,11 +51,17 @@ def split_embedding(
 ):
     """Facet existing coordinates by condition. With features, share one scale per row.
 
+    Omit frameon to keep bare panels. True shows full axes and False draws
+    short arrows on each panel using the same fractions as dimplot.
     Numeric obs and expression columns are supported. Sampling is for display only.
     Color limits are estimated before sampling across all panels for each feature.
     """
     from matplotlib.lines import Line2D
 
+    validate_axes(axis_origin, axis_length)
+    prefix = basis.removeprefix("X_").upper()
+    xlab = prefix + "1" if dim1label is None else dim1label
+    ylab = prefix + "2" if dim2label is None else dim2label
     adata = modality(data, mod)
     key = basis if basis in adata.obsm else f"X_{basis}"
     xy = np.asarray(adata.obsm[key])[:, :2]
@@ -100,7 +112,10 @@ def split_embedding(
             axis.update_datalim(bounds)
             axis.autoscale_view()
             axis.set_aspect("equal", adjustable="box")
-            axis.set_axis_off()
+            if frameon is None:
+                axis.set_axis_off()
+            else:
+                embedding_axes(axis, frameon, axis_origin, axis_length, xlab, ylab)
             if feature is not None:
                 idx = idx[np.argsort(values[idx], kind="stable")]
                 points = axis.scatter(
@@ -289,6 +304,8 @@ def group_heatmap(
 
     Supply features, a mapping of marker blocks, or a ranked marker table.
     Missing combinations stay masked. No normalization is performed implicitly.
+    Multiple grouping columns, normalization, a palette or a custom limit
+    select aligned panels with a flat feature list and per-gene z scores.
     """
     import warnings
     from collections.abc import Mapping
@@ -297,7 +314,13 @@ def group_heatmap(
     from matplotlib.patches import Patch
 
     adata = modality(data, mod)
-    if style is not None:
+    if (
+        style is not None
+        or normalize
+        or palette is not None
+        or limit != 1
+        or isinstance(groupby, (list, tuple))
+    ):
         from ._reference_matrix import grouped
 
         if (
@@ -317,7 +340,7 @@ def group_heatmap(
             features,
             groupby=groupby,
             layer=layer,
-            style=style,
+            style="scp" if style is None else style,
             normalize=normalize,
             limit=limit,
             palette=palette,
@@ -326,8 +349,6 @@ def group_heatmap(
         return finish_plot(
             result, filename=filename, outdir=outdir, formats=formats, dpi=dpi, show=show
         )
-    if normalize or palette is not None or limit != 1:
-        raise ValueError("Select style='scp' or 'scop' for reference heatmap options")
     if (features is None) == (markers is None):
         raise ValueError("Supply either features or markers")
     if markers is not None:

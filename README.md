@@ -45,10 +45,15 @@ cells. The example below reuses the UMAP above and runs entirely in Python.
 | [![Numbered UMAP](docs/images/reference/SCP-CellDimPlot-7.png)](docs/reference_figures.md) | [![Two group heatmaps](docs/images/reference/scop-GroupHeatmap-1.png)](docs/reference_figures.md) |
 
 ```python
-cs.pl.embedding(adata, color="cell_type", style="scp", labels="number")
+cs.pl.embedding(adata, color="cell_type", labels="number", frameon=True)
+cs.pl.embedding(adata, color="cell_type", labels="number", frameon=False)
 cs.pl.feature_stat(adata, adata.var_names[:2].tolist(), groupby="cell_type",
-                   kind="violin", style="scop")
+                   kind="violin", palette="scop")
 ```
+
+Use `frameon=True` for full axes or `frameon=False` for short arrows in the
+lower left. [Compare both views](docs/reference_figures.md#embedding-axes)
+and set `palette` independently.
 
 ## Python analysis and figure gallery
 

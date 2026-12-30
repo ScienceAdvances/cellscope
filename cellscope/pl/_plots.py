@@ -3,6 +3,7 @@
 import numpy as np
 
 from .._core import modality
+from ._axes import embedding_axes, validate_axes
 from ._output import finish_plot, reject_save
 from ._style import palette as color_map
 from ._style import scanpy_defaults
@@ -14,7 +15,12 @@ def embedding(
     mod="gex",
     basis="umap",
     color=None,
-    style=None,
+    frameon=None,
+    axis_length=None,
+    axis_origin=None,
+    dim1label=None,
+    dim2label=None,
+    labels=None,
     ax=None,
     filename=None,
     outdir=".",
@@ -23,16 +29,34 @@ def embedding(
     show=False,
     **kwargs,
 ):
-    if style is not None:
+    """Plot an embedding with full axes (True) or corner arrows (False).
+
+    Set frameon explicitly to override Scanpy defaults. The corner origin and
+    length are panel fractions. Set palette independently of the axes.
+    Labels, cutoff or quantiles select the annotated single-field cell_dim
+    layout. The legacy style keyword also selects that layout.
+    """
+    reject_save(kwargs)
+    style = kwargs.pop("style", None)
+    return_fig = kwargs.pop("return_fig", False)
+    if style is not None or labels is not None or "cutoff" in kwargs or "quantiles" in kwargs:
         from ._reference import cell_dim
 
         if not isinstance(color, str):
-            raise ValueError("Select one color column or feature for reference embeddings")
-        return cell_dim(
+            raise ValueError("Select one color column or feature for annotated embeddings")
+        if axis_origin is not None:
+            kwargs["axis_origin"] = axis_origin
+        if axis_length is not None:
+            kwargs["axis_length"] = axis_length
+        panel = cell_dim(
             data,
             color=color,
             basis=basis,
             mod=mod,
+            frameon=True if frameon is None else frameon,
+            dim1label=dim1label,
+            dim2label=dim2label,
+            labels=labels,
             style=style,
             ax=ax,
             filename=filename,
@@ -42,16 +66,35 @@ def embedding(
             show=show,
             **kwargs,
         )
+        return panel.figure if return_fig else panel
     import scanpy as sc
 
-    reject_save(kwargs)
-    kwargs["show"] = False
-    kwargs["save"] = False
+    axis_origin = (0.06, 0.06) if axis_origin is None else axis_origin
+    axis_length = 0.12 if axis_length is None else axis_length
+    validate_axes(axis_origin, axis_length)
     adata = modality(data, mod)
     scanpy_defaults(adata, color, kwargs)
-    result = sc.pl.embedding(adata, basis=basis, color=color, ax=ax, **kwargs)
+    result = sc.pl.embedding(
+        adata, basis=basis, color=color, ax=ax, frameon=frameon, show=False, save=False, **kwargs
+    )
+    axes = result if isinstance(result, list) else [result]
+    for panel in axes:
+        if frameon is not None or dim1label is not None or dim2label is not None:
+            embedding_axes(
+                panel,
+                panel.axison if frameon is None else frameon,
+                axis_origin,
+                axis_length,
+                dim1label,
+                dim2label,
+            )
     return finish_plot(
-        result, filename=filename, outdir=outdir, formats=formats, dpi=dpi, show=show
+        axes[0].figure if return_fig else result,
+        filename=filename,
+        outdir=outdir,
+        formats=formats,
+        dpi=dpi,
+        show=show,
     )
 
 

@@ -9,6 +9,7 @@ from matplotlib.ticker import FormatStrFormatter, MaxNLocator, PercentFormatter
 
 from .._core import modality
 from ..tl._summaries import feature_values, names
+from ._axes import embedding_axes, validate_axes
 from ._output import finish_plot
 from ._style import palette as color_map
 
@@ -71,42 +72,12 @@ def _scale(ax, artist):
     return cb
 
 
-def _arrows(ax, pre):
-    ax.set_axis_off()
-    for x, y in ((0.16, 0), (0, 0.16)):
-        ax.annotate(
-            "",
-            xy=(x, y),
-            xytext=(0, 0),
-            xycoords="axes fraction",
-            arrowprops={
-                "arrowstyle": "->",
-                "color": "black",
-                "lw": 1.15,
-                "shrinkA": 0,
-                "shrinkB": 0,
-            },
-        )
-    ax.text(0.08, -0.013, pre + "_1", transform=ax.transAxes, ha="center", va="top", fontsize=11)
-    ax.text(
-        -0.014,
-        0.08,
-        pre + "_2",
-        transform=ax.transAxes,
-        rotation=90,
-        ha="right",
-        va="center",
-        fontsize=11,
-    )
-
-
 def cell_dim(
     data,
     *,
     color,
     basis="umap",
     layer=None,
-    style="scp",
     mod="gex",
     palette=None,
     cmap="Spectral_r",
@@ -115,6 +86,11 @@ def cell_dim(
     quantiles=(0, 0.99),
     labels=None,
     frameon=True,
+    axis_length=0.16,
+    axis_origin=(0.0, 0.0),
+    dim1label=None,
+    dim2label=None,
+    style=None,
     ax=None,
     filename=None,
     outdir=".",
@@ -124,11 +100,16 @@ def cell_dim(
 ):
     """Draw an existing embedding. Use labels='number' or 'name' for cluster medians.
 
+    Use frameon=True for full axes or False for lower-left arrows. The origin
+    and length are fractions of the panel. Choose colors separately with palette.
+    The older style keyword is accepted as a palette fallback.
+
     Numeric values above cutoff appear in ascending order over grey background cells.
     The positive count always uses values above zero, independent of display cutoff.
     """
     from matplotlib import pyplot as plt
 
+    validate_axes(axis_origin, axis_length)
     a = modality(data, mod)
     key = basis if basis in a.obsm else "X_" + basis
     xy = np.asarray(a.obsm[key], dtype=float)
@@ -139,7 +120,7 @@ def cell_dim(
         raise ValueError("Use increasing quantiles between zero and one")
     if labels not in (None, "name", "number"):
         raise ValueError("Use labels='name' or 'number'")
-    if style not in ("scp", "scop"):
+    if style is not None and style not in ("scp", "scop"):
         raise ValueError("Use style='scp' or 'scop'")
     vals = (
         a.obs[color]
@@ -163,6 +144,8 @@ def cell_dim(
             bounds = [0.245, 0.06, 0.50, 0.815] if numeric else [0.12, 0.06, 0.558, 0.9]
         ax = fig.add_axes(bounds)
     pre = basis.removeprefix("X_")
+    xlab = pre + "_1" if dim1label is None else dim1label
+    ylab = pre + "_2" if dim2label is None else dim2label
     boxed(ax)
     if numeric:
         v = vals.to_numpy(dtype=float, na_value=np.nan)
@@ -191,7 +174,7 @@ def cell_dim(
         offset = 23
     else:
         levels = ordered(vals)
-        colors = colors_for(levels, style, palette)
+        colors = colors_for(levels, style or "scp", palette)
         ax.scatter(
             *xy.T,
             c=[colors.get(v, "#CCCCCC") for v in vals],
@@ -222,9 +205,21 @@ def cell_dim(
                     path_effects=[pe.withStroke(linewidth=1.65, foreground="black")],
                 )
     ax.margins(0.05)
+    embedding_axes(
+        ax,
+        frameon,
+        axis_origin,
+        axis_length,
+        xlab,
+        ylab,
+        fontsize=11,
+        linewidth=1.15,
+        label_pad=3.25,
+        arrow_scale=None,
+    )
     if frameon:
-        ax.set_xlabel(pre + "_1", fontsize=12)
-        ax.set_ylabel(pre + "_2", fontsize=12)
+        ax.xaxis.label.set_fontsize(12)
+        ax.yaxis.label.set_fontsize(12)
         for dim in (ax.xaxis, ax.yaxis):
             dim.set_major_locator(MaxNLocator(nbins=6, steps=[1, 2, 2.5, 5, 10]))
             loc = dim.get_majorticklocs()
@@ -238,8 +233,6 @@ def cell_dim(
             textcoords="offset points",
             fontsize=12,
         )
-    else:
-        _arrows(ax, pre)
     ax.cellscope_table = pd.DataFrame(
         {"x": xy[:, 0], "y": xy[:, 1], "value": vals}, index=a.obs_names
     )

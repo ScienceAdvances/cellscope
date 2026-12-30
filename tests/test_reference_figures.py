@@ -102,7 +102,7 @@ def test_multi_heatmap(cells, dense):
     if dense:
         cells.X = cells.X.toarray()
     axes = cs.pl.group_heatmap(
-        cells, ["L", "R"], groupby=["lineage", "phase"], style="scp", normalize=True
+        cells, ["L", "R"], groupby=["lineage", "phase"], normalize=True
     )
     np.testing.assert_allclose(axes[0].cellscope_means, [[0, 3500, 4250], [5000, 6500, 1000]])
     assert axes[0].images[0].get_clim() == (-1, 1)
