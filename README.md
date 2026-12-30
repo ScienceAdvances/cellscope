@@ -47,6 +47,19 @@ cs.pl.sample_plot(samples, group="T", value="cpm", order=["pre", "post"], **meta
 cs.pl.split_embedding(adata, features=["G1", "G2"], split_by="condition")
 ```
 
+### Real-data gallery
+
+Figures made from GSE155698 (PDAC scRNA-seq, 41 samples, 101,621 cells) with
+the plotting API above; see the [PDAC gallery guide](docs/pdac_gallery.md) for
+all 20 figures (PNG and PDF), the marker-based cell-type map and the calls
+used.
+
+| Cell types on the UMAP | Marker dot plot |
+| --- | --- |
+| [![Cell types](docs/images/pdac/pdac_umap_cell_types.png)](docs/pdac_gallery.md) | [![Marker dot plot](docs/images/pdac/pdac_dotplot.png)](docs/pdac_gallery.md) |
+| **Sample composition** | **Tumor vs adjacent normal DE** |
+| [![Cell-type ratios](docs/images/pdac/pdac_cell_ratio.png)](docs/pdac_gallery.md) | [![Volcano plot](docs/images/pdac/pdac_de_volcano.png)](docs/pdac_gallery.md) |
+
 ## Enrichment and activity
 
 Enrichment and combined decoupler activity are provided by the sibling `bulkscope`
