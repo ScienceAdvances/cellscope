@@ -16,13 +16,19 @@ from ._phenotrack import phenotrack
 from ._phenotrack_ternary import phenotrack_ternary
 from ._plots import cell_composition, dotplot, embedding, heatmap, qc
 from ._qc_report import qc_report
+from ._reference import cell_density, cell_dim, cell_stat, feature_cor, feature_stat
+from ._reference_matrix import cell_cor_heatmap, feature_heatmap
 from ._style import palette
 
 __all__ = [
     "activity_heatmap",
     "auc_heatmap",
     "cell_composition",
+    "cell_cor_heatmap",
+    "cell_density",
+    "cell_dim",
     "cell_ratio",
+    "cell_stat",
     "celltype_embedding",
     "cluster_tree",
     "communication",
@@ -34,7 +40,10 @@ __all__ = [
     "effect_heatmap",
     "embedding",
     "enrichment",
+    "feature_cor",
     "feature_distribution",
+    "feature_heatmap",
+    "feature_stat",
     "gene_abundance",
     "gene_detection",
     "gene_embedding",

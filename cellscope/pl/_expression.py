@@ -163,6 +163,7 @@ def feature_distribution(
     *,
     groupby="cell_type",
     kind="violin",
+    style=None,
     layer=None,
     mod="gex",
     palette=None,
@@ -175,6 +176,25 @@ def feature_distribution(
     show=False,
 ):
     """Show cell-level expression or numeric metadata without condition testing."""
+    if style is not None:
+        from ._reference import feature_stat
+
+        return feature_stat(
+            data,
+            features,
+            groupby=groupby,
+            kind=kind,
+            layer=layer,
+            mod=mod,
+            palette=palette,
+            style=style,
+            ax=ax,
+            filename=filename,
+            outdir=outdir,
+            formats=formats,
+            dpi=dpi,
+            show=show,
+        )
     if kind not in {"violin", "box", "ridge", "stacked_violin"}:
         raise ValueError("kind must be violin, box, ridge or stacked_violin")
     adata = modality(data, mod)
@@ -252,6 +272,10 @@ def group_heatmap(
     annotations=(),
     layer=None,
     standardize=True,
+    style=None,
+    normalize=False,
+    limit=1,
+    palette=None,
     mod="gex",
     cmap=None,
     ax=None,
@@ -273,6 +297,37 @@ def group_heatmap(
     from matplotlib.patches import Patch
 
     adata = modality(data, mod)
+    if style is not None:
+        from ._reference_matrix import grouped
+
+        if (
+            features is None
+            or markers is not None
+            or sample_col
+            or annotations
+            or ax is not None
+            or not standardize
+            or isinstance(features, Mapping)
+        ):
+            raise ValueError(
+                "Reference panels require a flat feature list, standardization and a new figure"
+            )
+        result = grouped(
+            adata,
+            features,
+            groupby=groupby,
+            layer=layer,
+            style=style,
+            normalize=normalize,
+            limit=limit,
+            palette=palette,
+            cmap=cmap or DIVERGING,
+        )
+        return finish_plot(
+            result, filename=filename, outdir=outdir, formats=formats, dpi=dpi, show=show
+        )
+    if normalize or palette is not None or limit != 1:
+        raise ValueError("Select style='scp' or 'scop' for reference heatmap options")
     if (features is None) == (markers is None):
         raise ValueError("Supply either features or markers")
     if markers is not None:

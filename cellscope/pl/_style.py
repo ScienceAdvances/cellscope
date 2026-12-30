@@ -25,6 +25,21 @@ _INK = (
     "#EEA5BA",
     "#BC956F",
 )
+_SCOP = ("#1772B4", "#0AA344", "#F9BD10", "#F97D1C", "#ED5736", "#D70440", "#5976BA", "#8076A3")
+_SCP = (
+    "#A6CEE3",
+    "#1F78B4",
+    "#B2DF8A",
+    "#33A02C",
+    "#FDBF6F",
+    "#FF7F00",
+    "#FB9A99",
+    "#E31A1C",
+    "#CAB2D6",
+    "#6A3D9A",
+    "#FFFF99",
+    "#B15928",
+)
 EXPRESSION = "Spectral_r"
 DIVERGING = "RdBu_r"
 MUTED = "#CBD3DB"
@@ -39,7 +54,7 @@ def levels(series):
 def palette(categories, name=None):
     """Return a reusable category-to-color mapping in the supplied order.
 
-    Use 'cellscope', a Matplotlib palette such as 'Paired', a list or a mapping.
+    Use 'scp', 'scop', 'cellscope', a Matplotlib palette such as 'Paired', a list or a mapping.
     Pass all categories once, then reuse this mapping across independent subsets.
     """
     from matplotlib import colormaps
@@ -52,8 +67,8 @@ def palette(categories, name=None):
         if missing:
             raise ValueError(f"Missing colors for {missing}")
         colors = [name[k] for k in keys]
-    elif name is None or isinstance(name, str) and name == "cellscope":
-        colors = list(_INK)
+    elif name is None or isinstance(name, str) and name in {"scp", "scop", "cellscope"}:
+        colors = list({"scp": _SCP, "scop": _SCOP}.get(name, _INK))
         for i in range(n - len(colors)):
             colors.append(
                 to_hex(colorsys.hsv_to_rgb((i * 0.618034 + 0.13) % 1, 0.64, 0.65 + 0.22 * (i % 2)))
@@ -91,9 +106,12 @@ def scanpy_defaults(adata, color, options):
     if "cmap" not in options and "color_map" not in options:
         options["cmap"] = EXPRESSION
     use_default = "palette" not in options and not any(f"{k}_colors" in adata.uns for k in keys)
-    explicit = isinstance(options.get("palette"), str) and options["palette"] == "cellscope"
-    if explicit:
-        options.pop("palette")
+    explicit = isinstance(options.get("palette"), str) and options["palette"] in {
+        "cellscope",
+        "scp",
+        "scop",
+    }
+    cycle = options.pop("palette") if explicit else None
     if keys and (use_default or explicit):
         n = max(
             (
@@ -104,7 +122,7 @@ def scanpy_defaults(adata, color, options):
             default=0,
         )
         if n:
-            options["palette"] = list(palette(range(n)).values())
+            options["palette"] = list(palette(range(n), cycle).values())
 
 
 def panels(n, ncols=3, size=(4.1, 3.6), ax=None, **kwargs):

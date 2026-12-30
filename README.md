@@ -34,6 +34,22 @@ activity consensus, and `cellscope[integration]` for optional scvi-tools models.
 `functional` and `enrichment` install the sibling `bulkscope` package, which
 requires Python 3.10 or newer.
 
+## SCP and scop figures in Python
+
+[Recreate 26 published panels](docs/reference_figures.md) with the original
+example datasets, or apply their palettes, legends and layouts to your own
+cells. The example below reuses the UMAP above and runs entirely in Python.
+
+| SCP · Numbered clusters | scop · Group expression |
+| --- | --- |
+| [![Numbered UMAP](docs/images/reference/SCP-CellDimPlot-7.png)](docs/reference_figures.md) | [![Two group heatmaps](docs/images/reference/scop-GroupHeatmap-1.png)](docs/reference_figures.md) |
+
+```python
+cs.pl.embedding(adata, color="cell_type", style="scp", labels="number")
+cs.pl.feature_stat(adata, adata.var_names[:2].tolist(), groupby="cell_type",
+                   kind="violin", style="scop")
+```
+
 ## Python analysis and figure gallery
 
 [Explore paired samples, annotation confidence, integration diagnostics and

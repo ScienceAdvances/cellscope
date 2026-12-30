@@ -8,7 +8,40 @@ from ._style import palette as color_map
 from ._style import scanpy_defaults
 
 
-def embedding(data, *, mod="gex", basis="umap", color=None, ax=None, filename=None, outdir=".", formats=("pdf", "png"), dpi=300, show=False, **kwargs):
+def embedding(
+    data,
+    *,
+    mod="gex",
+    basis="umap",
+    color=None,
+    style=None,
+    ax=None,
+    filename=None,
+    outdir=".",
+    formats=("pdf", "png"),
+    dpi=300,
+    show=False,
+    **kwargs,
+):
+    if style is not None:
+        from ._reference import cell_dim
+
+        if not isinstance(color, str):
+            raise ValueError("Select one color column or feature for reference embeddings")
+        return cell_dim(
+            data,
+            color=color,
+            basis=basis,
+            mod=mod,
+            style=style,
+            ax=ax,
+            filename=filename,
+            outdir=outdir,
+            formats=formats,
+            dpi=dpi,
+            show=show,
+            **kwargs,
+        )
     import scanpy as sc
 
     reject_save(kwargs)
@@ -17,7 +50,9 @@ def embedding(data, *, mod="gex", basis="umap", color=None, ax=None, filename=No
     adata = modality(data, mod)
     scanpy_defaults(adata, color, kwargs)
     result = sc.pl.embedding(adata, basis=basis, color=color, ax=ax, **kwargs)
-    return finish_plot(result, filename=filename, outdir=outdir, formats=formats, dpi=dpi, show=show)
+    return finish_plot(
+        result, filename=filename, outdir=outdir, formats=formats, dpi=dpi, show=show
+    )
 
 
 def dotplot(data, var_names, *, groupby, mod="gex", filename=None, outdir=".", formats=("pdf", "png"), dpi=300, show=False, **kwargs):
