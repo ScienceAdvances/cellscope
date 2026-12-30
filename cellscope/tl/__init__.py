@@ -23,6 +23,7 @@ from ._enrichment import (
     ora,
     score_gene_sets,
 )
+from ._explore import cluster_transitions, dynamic_features, integration_metrics
 from ._harmony import harmony
 from ._integration import bbknn, reference_mapping, scanvi, scvi
 from ._perturbation import mixscape, perturbation_distance
@@ -30,6 +31,7 @@ from ._phenotrack import PhenoTrackResult, phenotrack, phenotrack_aggregate
 from ._pseudobulk import pseudobulk
 from ._regulatory import grn, regulon_activity, scenic_regulons
 from ._scoring import activity, aucell, score_genes
+from ._summaries import annotation_confidence, de_summary, sample_expression
 from ._trajectory import palantir, trajectory, velocity
 
 __all__ = [
@@ -38,17 +40,21 @@ __all__ = [
     "activity_de",
     "add_label",
     "annotate",
+    "annotation_confidence",
     "aucell",
     "bbknn",
     "cell_composition",
     "celltypist",
+    "cluster_transitions",
     "communication",
     "composition_test",
     "consensus_activity",
     "copykat",
     "de_methods",
+    "de_summary",
     "deseq",
     "differential_expression",
+    "dynamic_features",
     "find_all_markers",
     "find_markers",
     "gene_detection",
@@ -58,6 +64,7 @@ __all__ = [
     "gsea",
     "harmony",
     "infercnv",
+    "integration_metrics",
     "leiden",
     "markers",
     "milo",
@@ -74,6 +81,7 @@ __all__ = [
     "pseudobulk_de",
     "reference_mapping",
     "regulon_activity",
+    "sample_expression",
     "scanvi",
     "sccoda",
     "scenic_regulons",

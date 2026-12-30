@@ -4,6 +4,7 @@ import matplotlib.pyplot as plt
 import pandas as pd
 
 from ._output import finish_plot
+from ._style import obs_colors
 
 
 def cell_ratio(adata, x, y, *, palette=None, normalize=True, legend=True, figsize=(6, 3), filename=None, outdir=".", formats=("pdf", "png"), dpi=300, show=False):
@@ -11,13 +12,8 @@ def cell_ratio(adata, x, y, *, palette=None, normalize=True, legend=True, figsiz
     table = pd.crosstab(adata.obs[x], adata.obs[y], dropna=False)
     if normalize:
         table = table.div(table.sum(axis=1), axis=0)
-    if palette is None and f"{y}_colors" in adata.uns:
-        categories = (
-            adata.obs[y].cat.categories
-            if isinstance(adata.obs[y].dtype, pd.CategoricalDtype)
-            else table.columns
-        )
-        palette = dict(zip(categories, adata.uns[f"{y}_colors"]))
+    if not isinstance(palette, dict):
+        palette = obs_colors(adata, y, palette)
     _, ax = plt.subplots(figsize=figsize)
     colors = [palette.get(item, "gray") for item in table.columns] if palette else None
     table.plot.bar(stacked=True, ax=ax, color=colors, legend=legend)

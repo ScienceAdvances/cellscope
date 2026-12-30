@@ -1,3 +1,5 @@
+[![Version](https://img.shields.io/badge/dynamic/toml?url=https%3A%2F%2Fraw.githubusercontent.com%2FScienceAdvances%2Fcellscope%2Fmain%2Fpyproject.toml&query=%24.project.version&label=version&color=blue)](https://github.com/ScienceAdvances/cellscope/blob/main/pyproject.toml) [![License](https://img.shields.io/badge/dynamic/toml?url=https%3A%2F%2Fraw.githubusercontent.com%2FScienceAdvances%2Fcellscope%2Fmain%2Fpyproject.toml&query=%24.project.license&label=license&color=%23bd0000)](https://github.com/ScienceAdvances/cellscope/blob/main/LICENSE) [![Stars](https://img.shields.io/github/stars/ScienceAdvances/cellscope?style=flat&logo=GitHub&color=yellow)](https://github.com/ScienceAdvances/cellscope) [![PyPI](https://img.shields.io/pypi/v/cellscope)](https://pypi.org/project/cellscope/) [![PyPI Downloads](https://img.shields.io/pepy/dt/cellscope?logo=pypi)](https://pepy.tech/projects/cellscope) [![Docs](https://img.shields.io/badge/docs-GitHub-007ec6?logo=readthedocs)](https://github.com/ScienceAdvances/cellscope/tree/main/docs)
+
 # cellscope
 
 Single-cell transcriptome and cell-state analysis on AnnData and MuData.
@@ -31,6 +33,19 @@ decoupler scores, `cellscope[differential]` for sample-level count inference,
 activity consensus, and `cellscope[integration]` for optional scvi-tools models.
 `functional` and `enrichment` install the sibling `bulkscope` package, which
 requires Python 3.10 or newer.
+
+## Python analysis and figure gallery
+
+[Explore paired samples, annotation confidence, integration diagnostics and
+trajectory trends](docs/python_exploration.md). The [reproducible gallery](examples/python_gallery.py)
+uses simulated data, existing Python dependencies and no R runtime.
+
+```python
+meta = dict(condition_col="condition", donor_col="donor_id")
+samples = cs.tl.sample_expression(adata, ["G1", "G2"], **meta)
+cs.pl.sample_plot(samples, group="T", value="cpm", order=["pre", "post"], **meta)
+cs.pl.split_embedding(adata, features=["G1", "G2"], split_by="condition")
+```
 
 ## Enrichment and activity
 

@@ -4,6 +4,8 @@ import numpy as np
 
 from .._core import modality
 from ._output import finish_plot, reject_save
+from ._style import palette as color_map
+from ._style import scanpy_defaults
 
 
 def embedding(data, *, mod="gex", basis="umap", color=None, ax=None, filename=None, outdir=".", formats=("pdf", "png"), dpi=300, show=False, **kwargs):
@@ -12,7 +14,9 @@ def embedding(data, *, mod="gex", basis="umap", color=None, ax=None, filename=No
     reject_save(kwargs)
     kwargs["show"] = False
     kwargs["save"] = False
-    result = sc.pl.embedding(modality(data, mod), basis=basis, color=color, ax=ax, **kwargs)
+    adata = modality(data, mod)
+    scanpy_defaults(adata, color, kwargs)
+    result = sc.pl.embedding(adata, basis=basis, color=color, ax=ax, **kwargs)
     return finish_plot(result, filename=filename, outdir=outdir, formats=formats, dpi=dpi, show=show)
 
 
@@ -24,6 +28,8 @@ def dotplot(data, var_names, *, groupby, mod="gex", filename=None, outdir=".", f
     kwargs["save"] = False
     kwargs.setdefault("use_raw", False)
     kwargs.setdefault("return_fig", True)
+    if "color_map" not in kwargs:
+        kwargs.setdefault("cmap", "YlOrRd")
     result = sc.pl.dotplot(modality(data, mod), var_names, groupby=groupby, **kwargs)
     return finish_plot(result, filename=filename, outdir=outdir, formats=formats, dpi=dpi, show=show)
 
@@ -67,27 +73,20 @@ def qc(
     return finish_plot(result, filename=filename, outdir=outdir, formats=formats, dpi=dpi, show=show)
 
 
-def cell_composition(table, *, value="fraction", ax=None, filename=None, outdir=".", formats=("pdf", "png"), dpi=300, show=False, **kwargs):
+def cell_composition(table, *, value="fraction", palette=None, order=None, ax=None, filename=None, outdir=".", formats=("pdf", "png"), dpi=300, show=False, **kwargs):
     import matplotlib.pyplot as plt
 
     if ax is None:
         _, ax = plt.subplots()
     reject_save(kwargs)
     matrix = table.pivot(index="sample_id", columns="group", values=value).fillna(0)
+    if order is not None:
+        if len(order) != len(matrix) or set(order) != set(matrix.index):
+            raise ValueError("order must include each sample exactly once")
+        matrix = matrix.loc[order]
+    if not {"color", "cmap", "colormap"}.intersection(kwargs):
+        kwargs["color"] = color_map(matrix.columns, palette)
+    ax.cellscope_table = matrix
     matrix.plot.bar(stacked=True, ax=ax, **kwargs)
     ax.set_ylabel(value)
-    return finish_plot(ax, filename=filename, outdir=outdir, formats=formats, dpi=dpi, show=show)
-
-
-def volcano(results, *, effect="log2FoldChange", pvalue="padj", ax=None, filename=None, outdir=".", formats=("pdf", "png"), dpi=300, show=False, **kwargs):
-    import matplotlib.pyplot as plt
-    import numpy as np
-
-    if ax is None:
-        _, ax = plt.subplots()
-    reject_save(kwargs)
-    ax.scatter(
-        results[effect], -np.log10(results[pvalue].clip(lower=np.finfo(float).tiny)), **kwargs
-    )
-    ax.set(xlabel=effect, ylabel=f"-log10({pvalue})")
     return finish_plot(ax, filename=filename, outdir=outdir, formats=formats, dpi=dpi, show=show)

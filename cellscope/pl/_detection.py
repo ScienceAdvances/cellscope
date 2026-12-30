@@ -1,50 +1,18 @@
 """Single-panel cell annotations, expression and sample-level intervals."""
 
-from collections.abc import Mapping
 from numbers import Integral
 
 import numpy as np
-import pandas as pd
 
 from .._core import modality
 from ..tl._detection import _gene_counts, _group_keys
 from ..tl._detection import gene_detection as _summarize
 from ._output import finish_plot
+from ._style import EXPRESSION
+from ._style import obs_colors as _colors
 
-_COLORS = (
-    "#9F4E3A",
-    "#D39359",
-    "#197B7B",
-    "#6C8753",
-    "#795F96",
-    "#AE6996",
-    "#466FA5",
-    "#AF8C33",
-    "#586675",
-)
 _INK = "#253749"
 _MUTED = "#536575"
-
-
-def _colors(adata, groupby, palette):
-    from matplotlib import colormaps
-
-    series = adata.obs[groupby]
-    if isinstance(series.dtype, pd.CategoricalDtype):
-        levels = series.cat.categories
-        if palette is None:
-            palette = adata.uns.get(f"{groupby}_colors")
-    else:
-        levels = pd.unique(series)
-    if isinstance(palette, Mapping):
-        return {key: palette[key] for key in pd.unique(series)}
-    if palette is None:
-        palette = _COLORS if len(levels) <= len(_COLORS) else "tab20"
-    if isinstance(palette, str):
-        palette = colormaps[palette](np.linspace(0, 1, len(levels)))
-    if len(palette) < len(levels):
-        raise ValueError("Provide one color per cell type")
-    return dict(zip(levels, palette))
 
 
 def _coordinates(adata, basis, groupby, sample_col, max_cells, random_state):
@@ -178,7 +146,6 @@ def gene_embedding(
     Zero counts are grey. The default upper color limit is the 99th percentile
     of positive expression across all cells. Raw integer counts are required.
     """
-    from matplotlib.colors import LinearSegmentedColormap
 
     adata = modality(data, mod)
     xy, idx = _coordinates(adata, basis, groupby, sample_col, max_cells, random_state)
@@ -189,7 +156,7 @@ def gene_embedding(
     if not np.isfinite(vmax) or vmax <= 0:
         raise ValueError("vmax must be positive and finite")
     if cmap is None:
-        cmap = LinearSegmentedColormap.from_list("rna", ["#ECA276", "#AD4934", "#621C2A"])
+        cmap = EXPRESSION
     ax = _map_axes(ax, figsize, gene if title is None else title, xy)
     positive = expr[idx] > 0
     ax.scatter(*xy[~positive].T, c="#CCD5DC", s=size, alpha=0.55, linewidths=0, rasterized=True)

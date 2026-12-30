@@ -6,6 +6,7 @@ import matplotlib.pyplot as plt
 import scanpy as sc
 
 from ._output import finish_plot, reject_save
+from ._style import scanpy_defaults
 
 
 def dimplot(
@@ -39,6 +40,7 @@ def dimplot(
     ):
         raise ValueError("axis_origin and axis_length must keep the arrows inside each panel")
     reject_save(kwds)
+    scanpy_defaults(adata, color, kwds)
     kwds["show"] = False
     kwds["save"] = False
     return_figure = kwds.pop("return_fig", False)

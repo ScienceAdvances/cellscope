@@ -97,4 +97,5 @@ def composition_test(table, *, condition_col, comparison, reference, donor_col=N
     if result.empty:
         raise ValueError("No cell groups available for testing")
     result["fdr"] = false_discovery_control(result["p_value"].to_numpy(), method="bh")
+    result.attrs.update(comparison=comparison, reference=reference, donor_col=donor_col)
     return result

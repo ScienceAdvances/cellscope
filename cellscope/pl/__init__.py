@@ -1,5 +1,6 @@
 """Plotting namespace with explicit multi-format export and native returns."""
 
+from ._comparisons import composition_effects, effect_heatmap, ma_plot, sample_plot, volcano
 from ._detection import celltype_embedding, gene_abundance, gene_detection, gene_embedding
 from ._enrichment import (
     activity_heatmap,
@@ -8,10 +9,14 @@ from ._enrichment import (
     gsea_dotplot,
     gsea_ridge,
 )
+from ._explore import cluster_tree, communication, dynamic_heatmap, dynamic_plot, paga
+from ._expression import feature_distribution, group_heatmap, split_embedding
 from ._pca import pca_variance_ratio
 from ._phenotrack import phenotrack
 from ._phenotrack_ternary import phenotrack_ternary
-from ._plots import cell_composition, dotplot, embedding, heatmap, qc, volcano
+from ._plots import cell_composition, dotplot, embedding, heatmap, qc
+from ._qc_report import qc_report
+from ._style import palette
 
 __all__ = [
     "activity_heatmap",
@@ -19,24 +24,38 @@ __all__ = [
     "cell_composition",
     "cell_ratio",
     "celltype_embedding",
+    "cluster_tree",
+    "communication",
+    "composition_effects",
     "dimplot",
     "dotplot",
+    "dynamic_heatmap",
+    "dynamic_plot",
+    "effect_heatmap",
     "embedding",
     "enrichment",
+    "feature_distribution",
     "gene_abundance",
     "gene_detection",
     "gene_embedding",
+    "group_heatmap",
     "gsea",
     "gsea_dotplot",
     "gsea_ridge",
     "heatmap",
+    "ma_plot",
+    "paga",
+    "palette",
     "pca_variance_ratio",
     "phenotrack",
     "phenotrack_ternary",
     "plot_batch_effect",
     "plot_marker",
     "qc",
+    "qc_report",
+    "sample_plot",
     "score_heatmap",
+    "split_embedding",
     "volcano",
 ]
 
