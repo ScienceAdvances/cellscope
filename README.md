@@ -5,7 +5,7 @@
 Analyze single-cell RNA data in Python with AnnData or MuData. Start with counts,
 map cell states, then compare cell proportions and gene expression across samples.
 
-[Quick start](#quick-start) · [Paired samples](#paired-samples) · [Pancreatic cells](#pancreatic-cells) · [Guides](#guides)
+[Quick start](#quick-start) · [Paired samples](#paired-samples) · [Pancreatic cells](#pancreatic-cells) · [Analysis review](#analysis-review) · [Guides](#guides)
 
 [![Six paired donors across two simulated conditions. The panels show cell populations, T-cell fractions, G1 expression and marker genes.](docs/images/examples/overview.png)](examples/python_gallery.py)
 
@@ -172,6 +172,34 @@ cs.pl.group_heatmap(
 | ![Violin plots of G2M scores and Fev expression](docs/images/reference/scop-FeatureStatPlot-1.png) | ![Two annotated heatmaps with a shared gene order](docs/images/reference/scop-GroupHeatmap-1.png) |
 
 [Browse all 26 panel recipes](examples/reference_gallery.py) · [Read the notes on normalization and sampling](docs/reference_figures.md)
+
+## Analysis review
+
+[Recreate the figures and CSV tables](docs/analysis_review.md) · [Python script](examples/analysis_review.py)
+
+Which cells need another look? On 1,000 SCP pancreas cells, the left panel
+flags disagreement between neighbor votes and marker expression. The right
+panel shows the fraction of each original subtype assigned to each reviewed
+label. The original labels stay intact.
+
+![Marker conflicts and reviewed labels](docs/images/analysis/review.png)
+
+In a separate simulation, genes peak at different points along a branch.
+Group fitted curves by shape and inspect the individual genes behind each mean.
+
+```python
+trends = cs.tl.dynamic_features(
+    data, [f"G{i}" for i in range(13, 25)], pseudotime="pseudotime", branch="lineage", bins=16
+)
+modules = cs.tl.trajectory_modules(trends, branch="A", n_modules=3)
+cs.pl.trajectory_modules(trends, modules)
+```
+
+![Three fitted gene modules along a simulated branch](docs/images/analysis/modules.png)
+
+The [analysis guide](docs/analysis_review.md) also covers Leiden stability,
+batch mixing, terminal probabilities, gene and pathway effects, communication
+across samples, regulon activity and differential abundance.
 
 ## Guides
 

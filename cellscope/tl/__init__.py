@@ -7,6 +7,12 @@ from ._cnv import copykat, infercnv
 from ._communication import communication, nichenet
 from ._composition import cell_composition, composition_test
 from ._detection import gene_detection
+from ._diagnostics import (
+    annotation_review,
+    fate_probabilities,
+    resolution_stability,
+    trajectory_modules,
+)
 from ._differential import (
     de_methods,
     differential_expression,
@@ -22,6 +28,14 @@ from ._enrichment import (
     network,
     ora,
     score_gene_sets,
+)
+from ._evidence import (
+    coda_results,
+    communication_by_sample,
+    communication_recurrence,
+    effect_patterns,
+    milo_results,
+    regulon_summary,
 )
 from ._explore import cluster_transitions, dynamic_features, integration_metrics
 from ._harmony import harmony
@@ -41,12 +55,16 @@ __all__ = [
     "add_label",
     "annotate",
     "annotation_confidence",
+    "annotation_review",
     "aucell",
     "bbknn",
     "cell_composition",
     "celltypist",
     "cluster_transitions",
+    "coda_results",
     "communication",
+    "communication_by_sample",
+    "communication_recurrence",
     "composition_test",
     "consensus_activity",
     "copykat",
@@ -55,6 +73,8 @@ __all__ = [
     "deseq",
     "differential_expression",
     "dynamic_features",
+    "effect_patterns",
+    "fate_probabilities",
     "find_all_markers",
     "find_markers",
     "gene_detection",
@@ -68,6 +88,7 @@ __all__ = [
     "leiden",
     "markers",
     "milo",
+    "milo_results",
     "mixscape",
     "network",
     "nichenet",
@@ -81,6 +102,8 @@ __all__ = [
     "pseudobulk_de",
     "reference_mapping",
     "regulon_activity",
+    "regulon_summary",
+    "resolution_stability",
     "sample_expression",
     "scanvi",
     "sccoda",
@@ -89,6 +112,7 @@ __all__ = [
     "score_genes",
     "scvi",
     "trajectory",
+    "trajectory_modules",
     "tsne",
     "umap",
     "velocity",

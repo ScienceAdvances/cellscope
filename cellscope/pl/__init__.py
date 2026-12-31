@@ -2,6 +2,16 @@
 
 from ._comparisons import composition_effects, effect_heatmap, ma_plot, sample_plot, volcano
 from ._detection import celltype_embedding, gene_abundance, gene_detection, gene_embedding
+from ._diagnostics import (
+    abundance,
+    annotation_review,
+    effect_dotplot,
+    fate_map,
+    integration_metrics,
+    interaction_network,
+    resolution_stability,
+    trajectory_modules,
+)
 from ._enrichment import (
     activity_heatmap,
     enrichment,
@@ -21,7 +31,9 @@ from ._reference_matrix import cell_cor_heatmap, feature_heatmap
 from ._style import palette
 
 __all__ = [
+    "abundance",
     "activity_heatmap",
+    "annotation_review",
     "auc_heatmap",
     "cell_composition",
     "cell_cor_heatmap",
@@ -37,9 +49,11 @@ __all__ = [
     "dotplot",
     "dynamic_heatmap",
     "dynamic_plot",
+    "effect_dotplot",
     "effect_heatmap",
     "embedding",
     "enrichment",
+    "fate_map",
     "feature_cor",
     "feature_distribution",
     "feature_heatmap",
@@ -52,6 +66,8 @@ __all__ = [
     "gsea_dotplot",
     "gsea_ridge",
     "heatmap",
+    "integration_metrics",
+    "interaction_network",
     "ma_plot",
     "paga",
     "palette",
@@ -62,9 +78,11 @@ __all__ = [
     "plot_marker",
     "qc",
     "qc_report",
+    "resolution_stability",
     "sample_plot",
     "score_heatmap",
     "split_embedding",
+    "trajectory_modules",
     "volcano",
 ]
 

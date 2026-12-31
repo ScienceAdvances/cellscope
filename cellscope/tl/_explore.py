@@ -87,7 +87,15 @@ def dynamic_features(
 
 
 def integration_metrics(
-    data, *, batch_key, label_key, representations=(), graphs=(), n_neighbors=15, mod="gex"
+    data,
+    *,
+    batch_key,
+    label_key,
+    representations=(),
+    graphs=(),
+    n_neighbors=15,
+    condition_key=None,
+    mod="gex",
 ):
     """Compare local mixing and label preservation on existing spaces or weighted graphs.
 
@@ -99,6 +107,19 @@ def integration_metrics(
     adata = modality(data, mod)
     batches = _labels(adata, batch_key)
     labels = _labels(adata, label_key)
+    confounded = False
+    if condition_key is not None:
+        import warnings
+
+        condition = _labels(adata, condition_key)
+        design = pd.crosstab(batches, condition)
+        confounded = len(design.columns) > 1 and (design.gt(0).sum(1) == 1).all()
+        if confounded:
+            warnings.warn(
+                "Condition is confounded with batch. Mixing cannot distinguish them.",
+                UserWarning,
+                stacklevel=2,
+            )
     reps = [representations] if isinstance(representations, str) else list(representations)
     graphs = [graphs] if isinstance(graphs, str) else list(graphs)
     keys = names(reps + graphs)
@@ -129,6 +150,9 @@ def integration_metrics(
             cross_batch=("cross_batch", "mean"),
             same_label=("same_label", "mean"),
         )
+        out["n_batches"] = pd.Series(batches).groupby(labels).nunique()
+        if condition_key is not None:
+            out["confounded"] = bool(confounded)
         rows.append(out.reset_index().assign(representation=key))
     return pd.concat(rows, ignore_index=True)
 
