@@ -1,6 +1,6 @@
 [![Version](https://img.shields.io/badge/dynamic/toml?url=https%3A%2F%2Fraw.githubusercontent.com%2FScienceAdvances%2Fcellscope%2Fmain%2Fpyproject.toml&query=%24.project.version&label=version&color=blue)](https://github.com/ScienceAdvances/cellscope/blob/main/pyproject.toml) [![PyPI](https://img.shields.io/pypi/v/cellscope)](https://pypi.org/project/cellscope/) [![Downloads](https://img.shields.io/pepy/dt/cellscope?logo=pypi&label=downloads)](https://pepy.tech/projects/cellscope) [![License](https://img.shields.io/badge/dynamic/toml?url=https%3A%2F%2Fraw.githubusercontent.com%2FScienceAdvances%2Fcellscope%2Fmain%2Fpyproject.toml&query=%24.project.license&label=license&color=%23bd0000)](https://github.com/ScienceAdvances/cellscope/blob/main/LICENSE) [![Stars](https://img.shields.io/github/stars/ScienceAdvances/cellscope?style=flat&logo=GitHub&color=yellow)](https://github.com/ScienceAdvances/cellscope) [![Docs](https://img.shields.io/badge/docs-GitHub-007ec6?logo=readthedocs)](https://github.com/ScienceAdvances/cellscope/tree/main/docs)
 
-# CellScope
+# ![CellScope — Single-cell transcriptomics in Python](docs/images/readme/banner.png)
 
 Analyze single-cell RNA data in Python with AnnData or MuData. Start with counts,
 map cell states, then compare cell proportions and gene expression across samples.
@@ -130,6 +130,11 @@ uses two different 1,000-cell examples distributed by
 [SCP](https://github.com/zhanghao-njmu/SCP) and [scop](https://github.com/mengxu98/scop).
 Follow its download instructions for `SCP.rda` and `scop-example.rda`.
 The Python reader converts each dataset to AnnData.
+
+The [CellScope banner](examples/readme_banner.py) uses the UMAP coordinates
+of all 1,000 cells in `SCP.rda`. Colors distinguish eight annotated subtypes.
+The contours trace the density of cells in the embedding. To redraw it, run
+`python examples/readme_banner.py --scp SCP.rda` from the repository root.
 
 ### Switch axes without changing colors
 
