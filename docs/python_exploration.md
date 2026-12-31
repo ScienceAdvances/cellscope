@@ -3,8 +3,7 @@
 Use these functions with AnnData or the selected RNA modality of MuData.
 They use Matplotlib, SciPy, NumPy, pandas and the existing Scanpy stack.
 They do not start R, import rpy2, fetch a model or download a dataset.
-A real-data gallery built from GSE155698 (PDAC scRNA-seq, PNG and PDF) is in
-[pdac_gallery.md](pdac_gallery.md).
+For the pancreatic cell examples, see [the reference figures](reference_figures.md).
 
 ## Run the gallery
 

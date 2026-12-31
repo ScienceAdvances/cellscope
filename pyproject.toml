@@ -1,6 +1,6 @@
 [project]
 name = "cellscope"
-version = "1.4.0.dev0"
+version = "1.4"
 description = "Single-cell transcriptome analysis toolkit"
 authors = [{ name = "生信探索 BioQuest", email = "yehior@qq.com" }]
 readme = "README.md"
